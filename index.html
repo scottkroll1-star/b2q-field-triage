@@ -1052,7 +1052,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v10</span>
+      <span class="ver-tag">v11</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -1260,15 +1260,15 @@
             <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="e.g. 460" />
           </div>
           <div>
-            <label class="pretest-field-lbl" for="ptVolts">Voltage (V)</label>
+            <label class="pretest-field-lbl" for="ptVolts">B2Q Voltage (V)</label>
             <input type="number" inputmode="decimal" step="0.01" id="ptVolts" placeholder="11.90" />
           </div>
           <div>
-            <label class="pretest-field-lbl" for="ptRatedCca">Rated CCA</label>
+            <label class="pretest-field-lbl" for="ptRatedCca">B2Q CCA</label>
             <input type="number" inputmode="numeric" id="ptRatedCca" placeholder="700" />
           </div>
         </div>
-        <div class="pretest-calc-out" id="ptCalcOut">Enter CCA on Battery, Voltage &amp; Rated CCA, then tap Calculate.</div>
+        <div class="pretest-calc-out" id="ptCalcOut">Enter CCA on Battery, B2Q Voltage &amp; B2Q CCA, then tap Calculate.</div>
         <button type="button" class="calc-pill" id="btnCalcPreTest">Calculate</button>
       </div>
 
@@ -1339,7 +1339,7 @@
 
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="btnBackPreTest" style="border-radius:999px;">← Edit Pre Test</button>
-        <button type="button" class="btn-primary" id="btnDonePtResult" style="border-radius:999px;">Continue to App</button>
+        <button type="button" class="btn-primary" id="btnDonePtResult" style="border-radius:999px;">Continue in App</button>
       </div>
     </div>
   </div>
@@ -2866,7 +2866,7 @@
           out.innerHTML = '65% floor for ' + Math.round(rated) + ' CCA = <strong>' + Math.round(rated * 0.65) + ' CCA</strong> (75% = ' + Math.round(rated * 0.75) + ' CCA)';
           out.style.color = '#93C5FD';
         } else {
-          out.textContent = 'Enter CCA on Battery, Voltage & Rated CCA, then tap Calculate.';
+          out.textContent = 'Enter CCA on Battery, B2Q Voltage & B2Q CCA, then tap Calculate.';
           out.style.color = '#93C5FD';
         }
       }
@@ -2881,7 +2881,7 @@
         var hasPct = isNum(rated) && rated > 0 && isNum(meas) && meas >= 0;
 
         if (!hasV && !hasPct) {
-          out.textContent = '⚠️ Enter CCA on Battery, Voltage, and/or Rated CCA first, or tap Cancel.';
+          out.textContent = '⚠️ Enter CCA on Battery, B2Q Voltage, and/or B2Q CCA first, or tap Cancel.';
           out.style.color = '#FBBF24';
           return;
         }
@@ -2917,7 +2917,7 @@
           htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Logging B2Q cold under 11.5V triggers an automatic "Charge &amp; Retest."</p>' +
                      '<ul><li>Run a <strong>3-minute NOCO manual override</strong> (or 3-min idle on a verified 13.8V–14.5V charging system).</li>' +
                      '<li>Disconnect NOCO / shut engine OFF, then <strong>turn on lights 15s (then OFF)</strong> to strip surface voltage.</li>' +
-                     '<li>Re-test B2Q: stays <strong>&lt;11.5V</strong> or <strong>&gt;12.0 mΩ</strong> (above 11.5V) = <strong>Replace on Scene</strong>; climbs <strong>&gt;11.5V</strong> and drops <strong>≤12.0 mΩ</strong> = jumpstart &amp; 30–45 min drive.</li></ul>';
+                     '<li>Proceed to <strong>Continue in App</strong>.</li></ul>';
         }
         // 3. Primary "Charge & Retest" Trap: 11.5V - 12.19V
         else if (hasV && volts >= 11.5 && volts < 12.2) {
