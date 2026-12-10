@@ -1052,7 +1052,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v12</span>
+      <span class="ver-tag">v13</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -1254,10 +1254,13 @@
         <div style="font-size:0.68rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.04em;">
           Clamp-On Pre-Screen (Bare Lead Posts • NOCO OFF)
         </div>
+        <div style="font-size:0.72rem;line-height:1.4;color:#CBD5E1;background:#111827;border:1px solid #2B3A52;border-radius:8px;padding:7px 9px;margin-top:6px;">
+          <strong>B2Q Display Tip:</strong> The tester cycles two estimates — use the <strong>CCA</strong> reading for <strong>Flooded</strong> batteries, or the <strong>AGM</strong> reading for <strong>AGM</strong> batteries.
+        </div>
         <div class="pretest-calc-row">
           <div class="pretest-calc-full">
-            <label class="pretest-field-lbl" for="ptMeasCca">Tested CCA (Measured)</label>
-            <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="e.g. 188" />
+            <label class="pretest-field-lbl" for="ptMeasCca">Tested CCA / AGM (From B2Q Display)</label>
+            <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="e.g. 178" />
           </div>
           <div>
             <label class="pretest-field-lbl" for="ptVolts">B2Q Voltage (V)</label>
