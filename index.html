@@ -726,6 +726,68 @@
       border-color: #3B82F6;
     }
 
+    .rule-link {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: inherit;
+      font: inherit;
+      font-weight: 800;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      display: inline;
+      text-align: left;
+    }
+
+    .rule-link:active {
+      opacity: 0.75;
+    }
+
+    .row-hdr-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inline-info-btn {
+      background: #172033;
+      border: 1px solid #2B3A52;
+      color: #93C5FD;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .inline-info-btn:active {
+      transform: scale(0.96);
+    }
+
+    .explain-body {
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #E2E8F0;
+    }
+
+    .explain-body p {
+      margin: 0 0 10px;
+    }
+
+    .explain-body ul {
+      margin: 0 0 10px;
+      padding-left: 18px;
+    }
+
+    .explain-body li {
+      margin-bottom: 6px;
+    }
+
     .key-status {
       font-size: 0.74rem;
       font-weight: 700;
@@ -770,7 +832,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v5</span>
+      <span class="ver-tag">v6</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -904,21 +966,16 @@
     </div>
 
     <div class="selector-row">
-      <div class="row-label">DRAIN HISTORY / POST-BOOST RESULT</div>
+      <div class="row-hdr-flex">
+        <div class="row-label">DRAIN HISTORY / POST-BOOST RESULT</div>
+        <button type="button" class="inline-info-btn" id="btnWhatIsSnapped">ℹ️ What is "Snapped"?</button>
+      </div>
       <div class="pill-wrap">
         <button type="button" class="pill active" data-group="boost" data-val="INITIAL">Initial Scan</button>
         <button type="button" class="pill" data-group="boost" data-val="LIGHT_ON">Light / Door On</button>
         <button type="button" class="pill danger" data-group="boost" data-val="SNAPPED_SHORT">Snapped ~10.5/10.7V</button>
         <button type="button" class="pill danger" data-group="boost" data-val="STAYED_LOW">&lt;11.5V Post-Boost</button>
         <button type="button" class="pill" data-group="boost" data-val="RECOVERED">&gt;11.5V Post-Boost</button>
-      </div>
-    </div>
-
-    <div class="selector-row">
-      <div class="row-label">USAGE PATTERN</div>
-      <div class="pill-wrap">
-        <button type="button" class="pill active" data-group="usage" data-val="NORMAL">Normal Driving</button>
-        <button type="button" class="pill" data-group="usage" data-val="PARKED_SHORT">Parked / Short 5–10m Trips</button>
       </div>
     </div>
   </div>
@@ -929,7 +986,7 @@
       <div class="verdict-icon" id="verdictIcon">📋</div>
       <div>
         <div class="verdict-title" id="verdictTitle">READY FOR B2Q SCREEN OR MANUAL ENTRY</div>
-        <div class="verdict-subtitle" id="verdictSub">UPLOAD A PHOTO, TAP ANY CARD, OR TAP "DEMO"</div>
+        <button type="button" class="rule-link verdict-subtitle" id="verdictSub">UPLOAD A PHOTO, TAP ANY CARD, OR TAP "DEMO"</button>
       </div>
     </div>
 
@@ -963,6 +1020,20 @@
       <p><strong>Milliohm (mΩ) Guide (&gt;11.5V):</strong> BCI new baseline 3–10 mΩ • Consumer Guide: &lt;10.0 mΩ Green (Recharge), 10.0–15.0 mΩ Orange (Aging), &gt;15.0 mΩ Red (Dead) • <strong>Warranty Audit Cutoff: &gt;12.0 mΩ</strong>.</p>
     </div>
   </details>
+
+  <!-- Explanation Pop-Up Modal -->
+  <div class="modal-backdrop" id="explainModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span id="explainTitle">Rule Explanation</span>
+        <button type="button" class="icon-btn" id="btnCloseExplain">✕</button>
+      </div>
+      <div class="explain-body" id="explainBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="btnDoneExplain">Got It</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Edit Numbers Modal -->
   <div class="modal-backdrop" id="editModal">
@@ -1053,8 +1124,7 @@
       chem: 'AGM',
       caseOk: 'OK',
       age: '24_36',
-      boost: 'INITIAL',
-      usage: 'NORMAL'
+      boost: 'INITIAL'
     };
 
     var DEMO_STATE = {
@@ -1068,8 +1138,7 @@
       chem: 'AGM',
       caseOk: 'OK',
       age: '24_36',
-      boost: 'INITIAL',
-      usage: 'NORMAL'
+      boost: 'INITIAL'
     };
 
     var state = Object.assign({}, DEMO_STATE);
@@ -1116,7 +1185,7 @@
     }
 
     function syncPills() {
-      ['chem', 'caseOk', 'age', 'boost', 'usage'].forEach(function (group) {
+      ['chem', 'caseOk', 'age', 'boost'].forEach(function (group) {
         var nodes = document.querySelectorAll('.pill[data-group="' + group + '"]');
         for (var i = 0; i < nodes.length; i++) {
           nodes[i].classList.toggle('active', nodes[i].getAttribute('data-val') === state[group]);
@@ -1146,6 +1215,81 @@
       return 'Catches what mΩ misses: a shorted cell often reads normal/low resistance (' + fmtR(mohm) + ') so B2Q prints "Charge & Retest," but 1 of 6 cells is permanently dead.';
     }
 
+    var EXPLANATIONS = {
+      'snapped': {
+        title: 'ℹ️ What "Snapped" Means (5-Cell Shorted Floor)',
+        html: '<p>A standard 12V battery has six ~2.1V cells wired in series. If <strong>one cell shorts out internally</strong>, it produces 0V—leaving five live cells that rest at a fixed floor of <strong>~10.4V–10.6V (Flooded)</strong> or <strong>~10.6V–10.75V (AGM)</strong>.</p>' +
+              '<ul><li><strong>Why it "snaps back":</strong> Boosting or running the engine leaves temporary surface voltage on the plates that can hold the reading higher for a few minutes. Once you clear surface charge and let the battery rest, a shorted cell drops right back ("snaps back") to that 5-cell plateau.</li>' +
+              '<li><strong>How to check:</strong> Shut engine OFF → turn on lights 15 sec (then OFF) → unhook B2Q for 60 sec → re-clamp on bare lead posts.</li>' +
+              '<li><strong>Why it\'s chargeback-safe:</strong> Shorted cells often read low mΩ so B2Q prints "Charge &amp; Retest," but a verified snap-back proves 1 of 6 cells is dead and will fail Club Assist\'s bench test.</li></ul>'
+      },
+      'rule1': {
+        title: 'ℹ️ Rule #1: High Internal Resistance (>12.0 mΩ)',
+        html: '<p>Above the 11.5V acceptance floor, high milliohms (mΩ) indicate permanent internal plate sulfation or corrosion rather than a simple discharge.</p>' +
+              '<ul><li><strong>Audit cutoff:</strong> Over <strong>12.0 mΩ</strong> above 11.5V (and especially in the <strong>&gt;15.0 mΩ</strong> Red Zone) clears warranty replacement without an Exclusion (a) chargeback—provided clamps were on bare lead posts with the right battery rating.</li>' +
+              '<li><strong>AGM note:</strong> AGM batteries normally run even lower mΩ than Flooded batteries.</li></ul>'
+      },
+      'rule2': {
+        title: 'ℹ️ Rule #2: Dead Shorted Cell Check',
+        html: '<p>A single shorted cell leaves five live cells (~10.4V–10.6V Flooded; ~10.6V–10.75V AGM) and frequently shows low resistance, fooling B2Q into saying "Charge &amp; Retest."</p>' +
+              '<ul><li><strong>Steps:</strong> Shut engine OFF → turn on lights 15 sec (then OFF) → unhook B2Q for 60 sec → re-clamp on bare lead posts.</li>' +
+              '<li><strong>Result:</strong> Snapping back to the 5-cell floor confirms a permanent cell defect—replace on scene.</li></ul>'
+      },
+      'rule3_check': {
+        title: 'ℹ️ Rule #3 Check: Separate Dead vs. Drained (<11.5V)',
+        html: '<p>A deeply discharged battery under 11.5V can temporarily show elevated resistance, so the arrival scan alone cannot tell if the core is dead or just empty.</p>' +
+              '<ul><li><strong>Steps:</strong> Run a 3-minute NOCO boost → unhook NOCO → turn on lights 15 sec (then OFF) to clear surface voltage → re-test with B2Q.</li>' +
+              '<li><strong>If it stays &lt;11.5V</strong> (or stays &gt;12.0 mΩ after climbing &gt;11.5V): Replace on scene.</li>' +
+              '<li><strong>If it climbs &gt;11.5V and stays ≤12.0 mΩ:</strong> Serviceable drained battery—jumpstart and advise a 30–45 min drive cycle.</li></ul>'
+      },
+      'rule3_fail': {
+        title: 'ℹ️ Rule #3: Failed Charge Acceptance (<11.5V Post-Boost)',
+        html: '<p>When a battery stays under 11.5V even after a 3-minute NOCO boost and 15-second light clear, it will not accept a shop recharge.</p>' +
+              '<ul><li><strong>Audit protection:</strong> Confirms a dead core rather than a simple drain, making on-scene warranty replacement chargeback-safe.</li></ul>'
+      },
+      'exclusion_a': {
+        title: 'ℹ️ Exclusion (a): Serviceable / Discharged Battery',
+        html: '<p>Club Assist Exclusion (a) rejects warranty swaps on batteries that are "merely discharged and still serviceable."</p>' +
+              '<ul><li><strong>Why no swap:</strong> Voltage is ≥11.5V (or recovered &gt;11.5V post-boost), resistance is ≤12.0 mΩ (BCI new baseline 3–10 mΩ; 10–12 mΩ aging), and there is no 5-cell snap-back.</li>' +
+              '<li><strong>Script &amp; COR rules:</strong> Offer jumpstart + 30–45 min drive or a shop recharge of the member\'s choice (never promise free COR charging). At 24–36 months in Phoenix, 2+ summers weaken reserve capacity—poor COR tow candidate. Remind member callback retests or battery purchases count as used entitlements.</li></ul>'
+      },
+      'first_gate': {
+        title: 'ℹ️ First Gate: 36-Month Warranty &amp; Entitlement Check',
+        html: '<p>Check the install date sticker or serial code first before running warranty screens.</p>' +
+              '<ul><li><strong>Over 36 months or non-AAA:</strong> Out of warranty—zero chargeback risk and no COR tow needed.</li>' +
+              '<li><strong>Entitlements:</strong> Purchasing a battery on scene counts as a used service entitlement.</li></ul>'
+      },
+      'case_check': {
+        title: 'ℹ️ Step 7: 10-Second Physical Look-Over',
+        html: '<p>Inspect the plastic case, seams, and lead posts before testing or jumping.</p>' +
+              '<ul><li><strong>Excluded conditions:</strong> Bulging sides, cracks, leaking acid, melted posts, or non-automotive use are not covered under Club Assist warranty.</li>' +
+              '<li><strong>Safety:</strong> Never jumpstart a bulging or leaking battery.</li></ul>'
+      },
+      'need_mohm': {
+        title: 'ℹ️ How to View Internal Resistance (mΩ) on B2QScan',
+        html: '<p>B2QScan\'s summary screen shows voltage and status without milliohms (mΩ).</p>' +
+              '<ul><li><strong>Step:</strong> Tap the yellow <strong>"Charge and retest &gt;"</strong> bar on B2QScan to open the Detail Screen showing Internal Resistance, Conductance, Cranking, and Charging readings, then upload that screen or tap the Internal Resistance card to enter it.</li></ul>'
+      },
+      'ready': {
+        title: 'ℹ️ How Triage Works',
+        html: '<p>Upload a B2Q Detail Screen photo, tap <strong>Demo</strong>, or tap any of the four reading cards to enter numbers manually.</p>' +
+              '<ul><li><strong>Order of checks:</strong> 10-sec case check → 36-mo warranty gate → 3 hard electrical fails (&gt;12.0 mΩ above 11.5V, ~10.5/10.7V shorted-cell snap-back, or &lt;11.5V after 3-min boost).</li></ul>'
+      }
+    };
+
+    var currentExplainKey = 'ready';
+
+    function openExplainModal(key) {
+      var info = EXPLANATIONS[key] || EXPLANATIONS['ready'];
+      document.getElementById('explainTitle').innerHTML = info.title;
+      document.getElementById('explainBody').innerHTML = info.html;
+      document.getElementById('explainModal').classList.add('open');
+    }
+
+    function closeExplainModal() {
+      document.getElementById('explainModal').classList.remove('open');
+    }
+
     function evaluate() {
       var volts = state.volts;
       var mohm = state.mohm;
@@ -1158,7 +1302,6 @@
       var caseOk = state.caseOk;
       var age = state.age;
       var boost = state.boost;
-      var usage = state.usage;
 
       var shortLow = chem === 'AGM' ? 10.55 : 10.35;
       var shortHigh = chem === 'AGM' ? 10.80 : 10.65;
@@ -1166,7 +1309,6 @@
       var snapTolHigh = shortHigh + 0.35;
       var fullRest = chem === 'AGM' ? '12.8V–12.9V' : '12.6V';
 
-      // Only suspect a dropped leading "1" when voltage is <4.5V (e.g. 2.04V -> 12.04V), never on 5.35V
       var suspectOcrDigit = isNum(volts) && volts > 0 && volts < 4.5;
       var missingVoltsWithMohm = !isNum(volts) && isNum(mohm);
       var snapOutsideWindow = boost === 'SNAPPED_SHORT' && isNum(volts) && (volts < snapTolLow || volts > snapTolHigh);
@@ -1275,7 +1417,8 @@
       var statusClass = 'status-slate';
       var icon = '📋';
       var title = '';
-      var sub = '';
+      var subLabel = '';
+      var explainKey = 'ready';
       var diag = [];
       var act = [];
       var calloutHtml = '';
@@ -1286,7 +1429,8 @@
         statusClass = 'status-purple';
         icon = '🚫';
         title = 'WARRANTY EXCLUDED — PHYSICAL / USE DAMAGE';
-        sub = 'STEP 7 LOOK-OVER • NOT COVERED BY CLUB ASSIST';
+        subLabel = 'ℹ️ Step 7: Physical Damage Exclusion';
+        explainKey = 'case_check';
         diag.push('Bulging sides, cracked case, acid leak, melted posts, or non-automotive use is excluded from warranty.');
         if (isNum(volts) || isNum(mohm)) {
           diag.push('Captured reading: ' + (isNum(volts) ? fmtV(volts) : 'no V') + ' / ' + (isNum(mohm) ? fmtR(mohm) : 'no mΩ') + ' (' + chem + ').');
@@ -1299,7 +1443,8 @@
         statusClass = 'status-blue';
         icon = '🔵';
         title = 'OUT OF WARRANTY (36+ MOS / NON-AAA)';
-        sub = 'FIRST GATE • NO CHARGEBACK RISK • NO COR TOW NEEDED';
+        subLabel = 'ℹ️ First Gate: 36-Month Warranty Check';
+        explainKey = 'first_gate';
         if (isNum(mohm) && mohm > 15.0) {
           diag.push('Red Zone dead battery (' + fmtR(mohm) + ' > 15.0 mΩ) — internal plates worn out.');
         } else if (isNum(mohm) && mohm >= 10.0) {
@@ -1312,16 +1457,17 @@
         act.push('Offer new AAA battery sale on scene (remind member that purchasing a battery now counts as a used service entitlement).');
         act.push('If member declines purchase, jumpstart and advise a 30–45 minute drive cycle. No COR tow needed.');
       }
-      // Hard Fail #2: Post-Test Snap-Back Tap (Trusted — always Red Replace on Scene for 0-36 mo + Case OK)
+      // Hard Fail #2: Post-Test Snap-Back Tap
       else if (boost === 'SNAPPED_SHORT') {
         statusClass = 'status-red';
         icon = '🔴';
+        explainKey = 'rule2';
         if (isNum(mohm) && mohm > 12.0) {
           title = 'REPLACE ON SCENE — HIGH RESISTANCE & SHORTED CELL';
-          sub = 'RULES #1 & #2 VERIFIED • AUDIT-SAFE DEFECT';
+          subLabel = 'ℹ️ Rule #2: Dead Shorted Cell Check';
         } else {
           title = 'REPLACE ON SCENE — DEAD SHORTED CELL';
-          sub = '2ND REPLACE RULE • AUDIT-SAFE CELL DEFECT';
+          subLabel = 'ℹ️ Rule #2: Dead Shorted Cell Check';
         }
         if (snapOutsideWindow) {
           calloutAmber = true;
@@ -1331,7 +1477,7 @@
             calloutHtml = '<strong>ℹ️ Pre-Boost Card Note (' + fmtV(volts) + '):</strong> Top Voltage card still shows the initial scan outside the ' + chem + ' 5-cell window (' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V). Log your actual ~' + shortLow.toFixed(1) + '–' + shortHigh.toFixed(1) + 'V post-rest snap-back reading in call notes.';
           }
         }
-        diag.push('Confirmed voltage snapped back to the ' + chem + ' 5-cell shorted floor (~' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V) after 15s headlight flash and 60s unhooked rest' + (isNum(volts) && !snapOutsideWindow ? ' (' + fmtV(volts) + ' recorded).' : '.'));
+        diag.push('Confirmed voltage snapped back to the ' + chem + ' 5-cell shorted floor (~' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V) after turning lights on 15 sec and a 60s unhooked rest' + (isNum(volts) && !snapOutsideWindow ? ' (' + fmtV(volts) + ' recorded).' : '.'));
         diag.push(describeResistanceForShort(mohm));
         if (isNum(mohm) && mohm > 50.0) {
           diag.push('Double-check clamps are on bare lead posts (not steel bolts or terminal clamps) to verify extreme resistance (' + fmtR(mohm) + ').');
@@ -1339,45 +1485,48 @@
         act.push('Proceed with warranty replacement on scene — will fail Club Assist bench test.');
         act.push('Log exact bare-post Voltage, Internal Resistance' + (isNum(mohm) ? ' (' + fmtR(mohm) + ')' : '') + ', and your ~' + shortLow.toFixed(1) + '–' + shortHigh.toFixed(1) + 'V 60-second snap-back reading in call notes.');
       }
-      // Hard Fail #3: Post-Boost <11.5V Tap (Trusted — always Red Replace on Scene for 0-36 mo + Case OK)
+      // Hard Fail #3: Post-Boost <11.5V Tap
       else if (boost === 'STAYED_LOW') {
         statusClass = 'status-red';
         icon = '🔴';
+        explainKey = 'rule3_fail';
         if (isNum(mohm) && mohm > 12.0) {
           title = 'REPLACE ON SCENE — FAILED BOOST & HIGH RESISTANCE';
-          sub = 'RULES #1 & #3 VERIFIED • AUDIT-SAFE DEFECT';
+          subLabel = 'ℹ️ Rule #3: Failed Charge Acceptance';
         } else {
           title = 'REPLACE ON SCENE — FAILED CHARGE ACCEPTANCE';
-          sub = '3RD REPLACE RULE • WON\'T CLIMB PAST 11.5V';
+          subLabel = 'ℹ️ Rule #3: Failed Charge Acceptance';
         }
         if (isNum(volts) && volts >= 11.5) {
           calloutAmber = true;
-          calloutHtml = '<strong>ℹ️ Pre-Boost Card Note (' + fmtV(volts) + '):</strong> Top Voltage card still shows ≥11.5V from an earlier scan. Your <strong>&lt;11.5V Post-Boost</strong> tap locks in Replace on Scene — log the actual post-boost / post-headlight-clear voltage (&lt;11.5V) in call notes.';
+          calloutHtml = '<strong>ℹ️ Pre-Boost Card Note (' + fmtV(volts) + '):</strong> Top Voltage card still shows ≥11.5V from an earlier scan. Your <strong>&lt;11.5V Post-Boost</strong> tap locks in Replace on Scene — log the actual post-boost / light-clear voltage (&lt;11.5V) in call notes.';
         }
-        diag.push('Battery stayed under 11.5V' + (isNum(volts) && volts < 11.5 ? ' (' + fmtV(volts) + ')' : '') + ' even after a 3-minute NOCO boost and 15-second headlight surface-charge clear.');
+        diag.push('Battery stayed under 11.5V' + (isNum(volts) && volts < 11.5 ? ' (' + fmtV(volts) + ')' : '') + ' even after a 3-minute NOCO boost and turning lights on 15 sec to clear surface charge.');
         if (isNum(mohm) && mohm > 12.0) {
           diag.push('Internal resistance is also high (' + fmtR(mohm) + ' > 12.0 mΩ) — dual confirmation of permanent internal failure.');
         }
         diag.push('Proves this ' + chem + ' battery will not accept a shop recharge (full ' + chem + ' rest is ' + fullRest + ').');
         act.push('Proceed with warranty replacement on scene — chargeback-safe.');
-        act.push('Document post-boost / post-headlight-clear voltage (<11.5V) and Internal Resistance in call notes.');
+        act.push('Document post-boost / light-clear voltage (<11.5V) and Internal Resistance in call notes.');
       }
       // Missing Core Electrical Inputs
       else if (!isNum(volts) && !isNum(mohm)) {
         statusClass = 'status-slate';
         icon = '📋';
         title = 'ENTER OR SCAN B2Q READINGS';
-        sub = 'WAITING FOR VOLTAGE & INTERNAL RESISTANCE (mΩ)';
+        subLabel = 'ℹ️ How Triage Works';
+        explainKey = 'ready';
         diag.push('Tap "UPLOAD PHOTO OF B2Q SCREEN" above, tap any of the 4 cards to enter numbers manually, or tap "Demo" to load a sample reading.');
-        act.push('Tip: On B2QScan, tap the yellow "Charge and retest >" arrow to display the Internal Resistance (mOhm) detail screen.');
+        act.push('Tip: On B2QScan, tap the yellow "Charge and retest >" arrow to display the Internal Resistance detail screen.');
       }
-      // Hard Fail #1: Over 12.0 mOhm above 11.5V (including >11.5V Post-Boost recovery that still reads >12.0 mOhm)
+      // Hard Fail #1: Over 12.0 mOhm above 11.5V
       else if (isNum(mohm) && mohm > 12.0 && (!isNum(volts) || volts >= 11.5 || boost === 'RECOVERED')) {
         if (!isNum(volts) && boost !== 'RECOVERED') {
           statusClass = 'status-amber';
           icon = '⚠️';
           title = 'HIGH RESISTANCE (' + fmtR(mohm) + ') — CONFIRM VOLTAGE ≥11.5V';
-          sub = 'MISSING VOLTAGE • TAP VOLTAGE CARD TO CONFIRM';
+          subLabel = 'ℹ️ Rule #1: High Internal Resistance (>12.0 mΩ)';
+          explainKey = 'rule1';
           calloutAmber = true;
           calloutHtml = '<strong>⚠️ Voltage Missing:</strong> Internal Resistance is <strong>' + fmtR(mohm) + '</strong> (&gt;12.0 mΩ), which qualifies for an on-scene swap <strong>only if Voltage is ≥11.5V</strong>. Tap the Voltage card to enter it (if &lt;11.5V, run the 3-min boost check first).';
           diag.push('Internal resistance (' + fmtR(mohm) + ') exceeds the 12.0 mΩ warranty cutoff, but deep discharge below 11.5V can temporarily elevate mΩ.');
@@ -1386,7 +1535,8 @@
           statusClass = 'status-red';
           icon = '🔴';
           title = 'REPLACE ON SCENE — HIGH RESISTANCE (>12 mΩ)';
-          sub = '1ST REPLACE RULE • AUDIT-SAFE DEFECT VERIFIED';
+          subLabel = 'ℹ️ Rule #1: High Internal Resistance (>12.0 mΩ)';
+          explainKey = 'rule1';
           if (boost === 'RECOVERED' && isNum(volts) && volts < 11.5) {
             calloutAmber = true;
             calloutHtml = '<strong>ℹ️ Pre-Boost Card Note (' + fmtV(volts) + '):</strong> Top Voltage card still shows the initial scan. Because voltage climbed <strong>&gt;11.5V post-boost</strong> while Internal Resistance stays at <strong>' + fmtR(mohm) + '</strong> (&gt;12.0 mΩ), the swap is chargeback-safe under Rule #1 — log the updated post-boost Voltage &amp; mΩ.';
@@ -1405,10 +1555,11 @@
         statusClass = 'status-amber';
         icon = '⚡';
         title = 'SUSPECTED SHORTED CELL — RUN 60-SEC CHECK';
-        sub = '2ND REPLACE VERIFICATION REQUIRED';
+        subLabel = 'ℹ️ Rule #2: Dead Shorted Cell Check';
+        explainKey = 'rule2';
         diag.push('Voltage at ' + fmtV(volts) + ' sits directly in the ' + chem + ' 5-cell shorted window (' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V)' + (isNum(mohm) ? ' with ' + fmtR(mohm) + '.' : '.'));
         diag.push('Confirm whether this is a dead shorted cell or temporary surface voltage before deciding.');
-        act.push('Shut engine OFF → flash headlights 15 sec (then OFF) → unhook B2Q for 60 sec → re-clamp.');
+        act.push('Shut engine OFF → turn on lights 15 sec (then OFF) → unhook B2Q for 60 sec → re-clamp.');
         act.push('If voltage snaps back to ~10.4–10.6V (Flooded) or ~10.6–10.75V (AGM), tap "Snapped ~10.5/10.7V" above and replace on scene.');
       }
       // Prompt: Under 11.5V on Initial Scan -> Run 3-Min Boost Rule
@@ -1416,7 +1567,8 @@
         statusClass = 'status-amber';
         icon = '⚡';
         title = 'UNDER 11.5V — RUN 3-MIN BOOST & CLEAR FIRST';
-        sub = '3RD REPLACE SCREEN • SEPARATE DEAD VS. DRAINED';
+        subLabel = 'ℹ️ Rule #3 Check: Separate Dead vs. Drained';
+        explainKey = 'rule3_check';
         if (suspectOcrDigit) {
           calloutAmber = true;
           calloutHtml = '<strong>⚠️ Verify Voltage (' + fmtV(volts) + '):</strong> Extremely low reading — double-check the B2Q screen in case OCR dropped a leading <strong>"1"</strong> (e.g., <strong>1' + volts.toFixed(2) + 'V</strong>) before running a boost.';
@@ -1425,7 +1577,7 @@
         if (isNum(mohm) && mohm > 50.0) {
           diag.push('Extreme resistance (' + fmtR(mohm) + ') — verify B2Q clamps are on bare lead posts.');
         }
-        act.push('Run a 3-minute NOCO boost → unhook NOCO → turn headlights ON 15 sec (then OFF) to clear surface voltage → re-test B2Q.');
+        act.push('Run a 3-minute NOCO boost → unhook NOCO → turn on lights 15 sec (then OFF) to clear surface voltage → re-test B2Q.');
         act.push('Then tap "<11.5V Post-Boost" (Replace on Scene), "Snapped ~10.5/10.7V" (Shorted Cell), or ">11.5V Post-Boost" (Serviceable).');
       }
       // Summary screen only (voltage loaded, mOhm missing)
@@ -1433,7 +1585,8 @@
         statusClass = 'status-amber';
         icon = '🔍';
         title = 'NEED INTERNAL RESISTANCE (mΩ) TO FINISH';
-        sub = 'SUMMARY SCREEN READ • TAP ">" ARROW ON B2QSCAN';
+        subLabel = 'ℹ️ How to View mΩ on B2QScan';
+        explainKey = 'need_mohm';
         diag.push('Voltage is ' + fmtV(volts) + ' (' + chem + '), which is above the 11.5V floor and above the shorted-cell window.');
         diag.push('B2QScan hides milliohms (mΩ) on the summary page — without mΩ you cannot check the >12.0 mΩ high-resistance rule.');
         act.push('Tap the yellow "Charge and retest >" bar on B2QScan to open the Detail Screen, then upload that screen OR tap the Internal Resistance card above to type mΩ.');
@@ -1444,7 +1597,8 @@
         statusClass = 'status-amber';
         icon = '🟠';
         title = hasValidVoltsOrg ? 'TRUE "CHARGE & RETEST" — AGING (10–12 mΩ)' : 'ORANGE ZONE (' + fmtR(mohm) + ') — ENTER VOLTAGE';
-        sub = hasValidVoltsOrg ? 'DO NOT WARRANTY-SWAP ON SCENE • AUDIT RISK IF SWAPPED' : 'TAP VOLTAGE CARD TO RULE OUT SHORTED CELL / <11.5V';
+        subLabel = 'ℹ️ Exclusion (a): Serviceable / Discharged';
+        explainKey = 'exclusion_a';
         if (!hasValidVoltsOrg) {
           calloutAmber = true;
           calloutHtml = '<strong>⚠️ Voltage Not Captured:</strong> Tap the <strong>VOLTAGE</strong> card above to enter the top B2Q voltage so the app can confirm it is above 11.5V and not on a shorted-cell floor (~10.5V / 10.7V).';
@@ -1454,9 +1608,6 @@
         }
         diag.push('Discharged ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : (boost === 'RECOVERED' ? ' (>11.5V post-boost)' : ' (voltage pending)')) + ' in the Orange Zone (' + fmtR(mohm) + ') — aging/sulfation is slowing power, but stays below the 12.0 mΩ warranty cutoff.');
         diag.push(hasValidVoltsOrg ? 'Clears all 3 hard-fail triggers (<12.0 mΩ, above shorted-cell floor, >11.5V). Swapping on scene risks an Exclusion (a) chargeback.' : 'Below the 12.0 mΩ warranty cutoff — confirm voltage ≥11.5V before final decision.');
-        if (usage === 'PARKED_SHORT') {
-          diag.push('Long-term parking or short 5–10 minute drives prevented full recharging.');
-        }
         act.push('Offer jumpstart + 30–45 min drive cycle OR recharge & retest at a repair facility of the member\'s choice (do NOT promise free COR charging).');
         act.push('Entitlement Heads-Up: Remind member calling back for a retest/swap uses a 2nd entitlement (and buying a battery counts as a used entitlement).');
         if (age === '24_36') {
@@ -1471,7 +1622,8 @@
         statusClass = hasValidVoltsGrn ? 'status-green' : 'status-amber';
         icon = hasValidVoltsGrn ? '🟢' : '🔍';
         title = hasValidVoltsGrn ? 'HEALTHY DRAINED BATTERY — JUMPSTART & DRIVE' : 'GREEN ZONE (' + fmtR(mohm) + ') — CONFIRM VOLTAGE';
-        sub = hasValidVoltsGrn ? 'SCREENED OUT FROM SWAP & COR TOW • EXCLUSION (A)' : 'TAP VOLTAGE CARD TO RULE OUT SHORTED CELL / <11.5V';
+        subLabel = 'ℹ️ Exclusion (a): Serviceable / Discharged';
+        explainKey = 'exclusion_a';
         if (!hasValidVoltsGrn) {
           calloutAmber = true;
           calloutHtml = '<strong>⚠️ Voltage Not Captured:</strong> Internal Resistance is healthy (<strong>' + fmtR(mohm) + '</strong>), but tap the <strong>VOLTAGE</strong> card above to enter the top B2Q voltage and rule out a ~10.5V/10.7V shorted cell or <11.5V dead battery.';
@@ -1485,8 +1637,6 @@
         }
         if (boost === 'LIGHT_ON') {
           diag.push('Confirmed one-time drain (light/door left on) — charging system should restore charge cleanly.');
-        } else if (usage === 'PARKED_SHORT') {
-          diag.push('Extended sitting or short 5–10 min trips drained the battery without permanent plate failure.');
         }
         act.push('Best Option: Jumpstart + 30–45 minute drive cycle to recharge via the charging system without stranding the vehicle at a shop.');
         act.push('Script Guardrails: If member wants a shop charge, direct to a repair facility of their choice (never promise free COR charging). Mention callback/purchase entitlement impact.');
@@ -1508,11 +1658,12 @@
         act.unshift('⚠️ Weak Charging System (' + fmtV(alt) + '): Do not promise a 30–45 min drive will recharge the car — advise the member to have the charging system inspected.');
       }
 
+      currentExplainKey = explainKey;
       var card = document.getElementById('verdictCard');
       card.className = 'verdict-card ' + statusClass;
       document.getElementById('verdictIcon').textContent = icon;
       document.getElementById('verdictTitle').textContent = title;
-      document.getElementById('verdictSub').textContent = sub;
+      document.getElementById('verdictSub').textContent = subLabel;
 
       var calloutEl = document.getElementById('critCallout');
       if (calloutHtml) {
@@ -2364,6 +2515,18 @@
         syncPills();
         evaluate();
         flashCards(['cardVolts', 'cardMohm', 'cardCrank', 'cardAlt']);
+      });
+
+      document.getElementById('verdictSub').addEventListener('click', function () {
+        openExplainModal(currentExplainKey);
+      });
+      document.getElementById('btnWhatIsSnapped').addEventListener('click', function () {
+        openExplainModal('snapped');
+      });
+      document.getElementById('btnCloseExplain').addEventListener('click', closeExplainModal);
+      document.getElementById('btnDoneExplain').addEventListener('click', closeExplainModal);
+      document.getElementById('explainModal').addEventListener('click', function (e) {
+        if (e.target === this) closeExplainModal();
       });
 
       document.getElementById('btnClear').addEventListener('click', function () {
