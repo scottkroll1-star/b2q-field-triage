@@ -55,15 +55,26 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       font-weight: 900;
-      font-size: 1.02rem;
+      font-size: 1rem;
       letter-spacing: 0.03em;
     }
 
     .brand svg {
       color: #3B82F6;
       flex-shrink: 0;
+    }
+
+    .ver-tag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #93C5FD;
+      background: rgba(37, 99, 235, 0.22);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      border-radius: 6px;
+      padding: 1px 5px;
+      letter-spacing: 0.03em;
     }
 
     .header-actions {
@@ -265,6 +276,11 @@
     .gauge-card.flash {
       border-color: #34D399;
       box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .gauge-card.warn-ring {
+      border-color: #F59E0B;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
     }
 
     .gauge-label {
@@ -538,6 +554,28 @@
       margin-top: 2px;
     }
 
+    .crit-callout {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(127, 29, 29, 0.65);
+      border: 1px solid #F87171;
+      color: #FEE2E2;
+      font-size: 0.79rem;
+      line-height: 1.42;
+    }
+
+    .crit-callout.active {
+      display: block;
+    }
+
+    .crit-callout.amber-callout {
+      background: rgba(120, 53, 15, 0.6);
+      border-color: #FBBF24;
+      color: #FEF3C7;
+    }
+
     .verdict-section {
       margin-top: 10px;
       padding-top: 9px;
@@ -720,6 +758,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
+      <span class="ver-tag">v2</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -728,7 +767,7 @@
     </div>
   </div>
 
-  <!-- Visible Runtime Error Bar (Hidden unless error occurs) -->
+  <!-- Visible Runtime Error Bar -->
   <div class="error-bar" id="errorBar"></div>
 
   <!-- Camera / Upload + Demo Row -->
@@ -882,6 +921,9 @@
       </div>
     </div>
 
+    <!-- High-Priority Sanity / Charging System Callout -->
+    <div class="crit-callout" id="critCallout"></div>
+
     <div class="verdict-section">
       <div class="verdict-sec-title">WHAT IS WRONG WITH THE BATTERY</div>
       <ul class="verdict-list" id="diagnosisList"></ul>
@@ -905,6 +947,7 @@
       <p><strong>1. Battery Health Test:</strong> B2Q directly on <strong>bare lead posts</strong> (never steel bolts/clamps) with exact Flooded vs. AGM rating; NOCO hooked up <strong>OFF</strong> so it doesn't skew mΩ.</p>
       <p><strong>2. Starting Engine:</strong> Turn NOCO <strong>ON</strong> only after B2Q prompts you to start.</p>
       <p><strong>3. Alternator Test:</strong> Turn NOCO <strong>OFF</strong> right as the engine starts; turn brights + A/C blower high (Normal: 13.8–14.5V; Weak: &lt;13.2V; Overcharging: &gt;14.8V).</p>
+      <p><strong>4. 60-Sec Snap-Back Rule:</strong> Only use "Snapped ~10.5/10.7V" if voltage drops right back to ~10.4–10.6V (Flooded) or ~10.6–10.75V (AGM) after a 15s headlight flash and 60s unhooked rest.</p>
       <p><strong>Milliohm (mΩ) Guide (&gt;11.5V):</strong> BCI new baseline 3–10 mΩ • Consumer Guide: &lt;10.0 mΩ Green (Recharge), 10.0–15.0 mΩ Orange (Aging), &gt;15.0 mΩ Red (Dead) • <strong>Warranty Audit Cutoff: &gt;12.0 mΩ</strong>.</p>
     </div>
   </details>
@@ -1022,7 +1065,6 @@
     };
 
     var state = Object.assign({}, DEMO_STATE);
-    var tesseractLoaded = false;
 
     function clamp(val, min, max) {
       return Math.max(min, Math.min(max, val));
@@ -1058,6 +1100,23 @@
       return Math.round(clamp(((v - empty) / (full - empty)) * 100, 0, 100));
     }
 
+    // Helper: describe resistance honestly based on actual mOhm value
+    function describeResistanceForShort(mohm) {
+      if (!isNum(mohm)) {
+        return 'Catches what mΩ misses: a shorted cell often reads normal resistance so B2Q prints "Charge & Retest," yet 1 of 6 cells is dead.';
+      }
+      if (mohm > 15.0) {
+        return 'Internal resistance is also extremely high (' + mohm.toFixed(2) + ' mΩ — Red Dead Zone, far over the 12.0 mΩ cutoff), confirming severe plate failure alongside the shorted cell.';
+      }
+      if (mohm > 12.0) {
+        return 'Internal resistance also exceeds the 12.0 mΩ warranty cutoff (' + mohm.toFixed(2) + ' mΩ), giving dual proof of permanent internal failure.';
+      }
+      if (mohm >= 10.0) {
+        return 'Internal resistance is elevated in the Orange Zone (' + mohm.toFixed(2) + ' mΩ), and the 5-cell snap-back confirms 1 of 6 cells is permanently dead.';
+      }
+      return 'Catches what mΩ misses: a shorted cell often reads normal/low resistance (' + mohm.toFixed(2) + ' mΩ) so B2Q prints "Charge & Retest," but 1 of 6 cells is permanently dead.';
+    }
+
     function evaluate() {
       var volts = state.volts;
       var mohm = state.mohm;
@@ -1074,19 +1133,32 @@
 
       var shortLow = chem === 'AGM' ? 10.55 : 10.35;
       var shortHigh = chem === 'AGM' ? 10.80 : 10.65;
+      // Tolerance band for accepting a tapped "Snapped ~10.5/10.7V" reading as consistent with a 5-cell plateau
+      var snapTolLow = shortLow - 0.35;
+      var snapTolHigh = shortHigh + 0.35;
       var fullRest = chem === 'AGM' ? '12.8V–12.9V' : '12.6V';
 
+      var suspectOcrDigit = isNum(volts) && volts > 0 && volts < 6.0;
+      var snapMismatchLow = boost === 'SNAPPED_SHORT' && isNum(volts) && volts < snapTolLow;
+      var snapMismatchHigh = boost === 'SNAPPED_SHORT' && isNum(volts) && volts > snapTolHigh;
+      var isOvercharging = isNum(alt) && alt > 14.8;
+      var isWeakAlt = isNum(alt) && alt > 0 && alt < 13.2;
+
       // Gauge 1: Resting Volts
+      var cardVolts = document.getElementById('cardVolts');
       var dispVolts = document.getElementById('dispVolts');
       var needleVolts = document.getElementById('needleVolts');
+      cardVolts.classList.toggle('warn-ring', suspectOcrDigit || snapMismatchLow || snapMismatchHigh);
       if (isNum(volts)) {
         dispVolts.textContent = volts.toFixed(2) + ' V';
         dispVolts.style.color = volts < 11.5 ? '#F87171' : (volts < 12.4 ? '#FBBF24' : '#34D399');
-        document.getElementById('dispSoc').textContent = '~' + estimateSoc(volts, chem) + '% (' + chem + ')';
+        document.getElementById('dispSoc').textContent = suspectOcrDigit ? 'CHECK DIGIT!' : ('~' + estimateSoc(volts, chem) + '% (' + chem + ')');
         needleVolts.style.opacity = '1';
         needleVolts.style.left = clamp(((volts - 10.0) / 3.0) * 100, 4, 96) + '%';
         document.getElementById('footVolts').textContent =
-          volts < 11.5 ? 'Below 11.5V acceptance floor' : ('Full ' + chem + ' rest: ' + fullRest);
+          suspectOcrDigit ? ('Check for missed "1" (1' + volts.toFixed(2) + 'V?)') :
+          volts < 11.5 ? 'Below 11.5V acceptance floor' :
+          ('Full ' + chem + ' rest: ' + fullRest);
       } else {
         dispVolts.textContent = '-- V';
         dispVolts.style.color = '#94A3B8';
@@ -1106,6 +1178,7 @@
         needleMohm.style.opacity = '1';
         needleMohm.style.left = clamp(((mohm - 2.0) / 16.0) * 100, 4, 96) + '%';
         document.getElementById('footMohm').textContent =
+          mohm > 50.0 ? 'Extreme mΩ — verify bare-post clamp' :
           mohm > 15.0 ? 'Red Zone (>15 mΩ): Dead battery' :
           mohm > 12.0 ? 'Over 12.0 mΩ warranty swap cutoff' :
           mohm >= 10.0 ? 'Orange Zone (10–12 mΩ): Aging/weak' :
@@ -1139,9 +1212,11 @@
       }
 
       // Gauge 4: Alternator
+      var cardAlt = document.getElementById('cardAlt');
       var dispAlt = document.getElementById('dispAlt');
       var badgeAlt = document.getElementById('badgeAlt');
       var needleAlt = document.getElementById('needleAlt');
+      cardAlt.classList.toggle('warn-ring', isOvercharging || isWeakAlt);
       if (isNum(alt) && alt > 0) {
         dispAlt.textContent = alt.toFixed(2) + ' V';
         needleAlt.style.opacity = '1';
@@ -1153,7 +1228,7 @@
         } else if (alt > 14.8) {
           badgeAlt.className = 'badge-fail';
           badgeAlt.textContent = 'HIGH';
-          document.getElementById('footAlt').textContent = 'Overcharging (>14.8V) — regulator';
+          document.getElementById('footAlt').textContent = 'Overcharging (>14.8V) — regulator!';
         } else {
           badgeAlt.className = 'badge-pass';
           badgeAlt.textContent = 'PASS';
@@ -1174,6 +1249,8 @@
       var sub = '';
       var diag = [];
       var act = [];
+      var calloutHtml = '';
+      var calloutAmber = false;
 
       // Gate 0: Physical Look-Over (Step 7)
       if (caseOk === 'DAMAGED') {
@@ -1201,32 +1278,99 @@
         } else if (isNum(volts)) {
           diag.push('Discharged out-of-warranty ' + chem + ' battery (' + volts.toFixed(2) + 'V' + (isNum(mohm) ? ', ' + mohm.toFixed(2) + ' mΩ' : '') + ').');
         } else {
-          diag.push('Battery is over 36 months old or non-AAA—warranty audit rules do not apply.');
+          diag.push('Battery is over 36 months old or non-AAA — warranty audit rules do not apply.');
         }
         act.push('Offer new AAA battery sale on scene (remind member that purchasing a battery now counts as a used service entitlement).');
         act.push('If member declines purchase, jumpstart and advise a 30–45 minute drive cycle. No COR tow needed.');
       }
-      // Hard Fail #2: Verified Shorted Cell (can be tapped even without re-scanning mOhm)
+      // Guarded Hard Fail #2: User tapped "Snapped ~10.5/10.7V"
       else if (boost === 'SNAPPED_SHORT') {
-        statusClass = 'status-red';
-        icon = '🔴';
-        title = 'REPLACE ON SCENE — DEAD SHORTED CELL';
-        sub = '2ND REPLACE RULE • AUDIT-SAFE CELL DEFECT';
-        diag.push('Voltage snapped back to ' + (isNum(volts) ? volts.toFixed(2) + 'V ' : '') + '(' + chem + ' 5-cell floor ~' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V) after 15s headlight flash and 60s unhooked rest.');
-        diag.push('Catches what mΩ misses: a shorted cell often reads low resistance (' + (isNum(mohm) ? mohm.toFixed(2) + ' mΩ' : 'low mΩ') + ') so B2Q prints "Charge & Retest," but 1 of 6 cells is dead.');
-        act.push('Proceed with warranty replacement on scene — will fail Club Assist bench test.');
-        act.push('Log exact bare-post resting voltage and 60-second snap-back reading in call notes.');
+        if (!snapMismatchLow && !snapMismatchHigh) {
+          // Verified consistent 5-cell snap-back (or manual tap without voltage)
+          statusClass = 'status-red';
+          icon = '🔴';
+          if (isNum(mohm) && mohm > 12.0) {
+            title = 'REPLACE ON SCENE — HIGH RESISTANCE & SHORTED CELL';
+            sub = 'RULES #1 & #2 VERIFIED • AUDIT-SAFE DEFECT';
+          } else {
+            title = 'REPLACE ON SCENE — DEAD SHORTED CELL';
+            sub = '2ND REPLACE RULE • AUDIT-SAFE CELL DEFECT';
+          }
+          diag.push('Voltage snapped back to ' + (isNum(volts) ? volts.toFixed(2) + 'V ' : '') + '(' + chem + ' 5-cell floor ~' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V) after 15s headlight flash and 60s unhooked rest.');
+          diag.push(describeResistanceForShort(mohm));
+          act.push('Proceed with warranty replacement on scene — will fail Club Assist bench test.');
+          act.push('Log exact bare-post resting voltage, mΩ, and 60-second snap-back reading in call notes.');
+        } else if (snapMismatchHigh && isNum(mohm) && mohm > 12.0 && volts >= 11.5) {
+          // Voltage is high (>=11.5V) so not a 5-cell snap-back, BUT Rule #1 (>12 mOhm) already qualifies replacement!
+          statusClass = 'status-red';
+          icon = '🔴';
+          title = 'REPLACE ON SCENE — HIGH RESISTANCE (>12 mΩ)';
+          sub = '1ST REPLACE RULE VERIFIED • SNAP-BACK PILL NOT NEEDED';
+          calloutAmber = true;
+          calloutHtml = '<strong>⚠️ Snap-Back Pill Mismatch:</strong> "Snapped ~10.5/10.7V" is active, but Resting Volts reads <strong>' + volts.toFixed(2) + 'V</strong> (above the ' + chem + ' 5-cell window ' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V). Swapping is already chargeback-safe under Rule #1 (<strong>' + mohm.toFixed(2) + ' mΩ</strong> > 12.0 mΩ).';
+          diag.push('Internal resistance is ' + mohm.toFixed(2) + ' mΩ at ' + volts.toFixed(2) + 'V (>11.5V) — exceeds the 12.0 mΩ warranty cutoff' + (mohm > 15.0 ? ' (Red Dead Zone >15.0 mΩ).' : '.'));
+          diag.push('Permanent plate sulfation/failure confirmed — does not rely on the shorted-cell rule.');
+          act.push('Proceed with warranty replacement on scene (safe from Exclusion (a) chargeback).');
+          act.push('Tap Resting Volts to update if it actually dropped after the 60s rest, or switch Drain/Boost back to "Initial Scan."');
+        } else if (snapMismatchHigh) {
+          // Voltage is high (e.g., 11.90V or 12.04V) AND resistance is <=12 mOhm -> STOP and verify before swapping!
+          statusClass = 'status-amber';
+          icon = '⚠️';
+          title = 'VERIFY SNAP-BACK VOLTAGE BEFORE SWAPPING';
+          sub = 'SANITY CHECK • ' + volts.toFixed(2) + 'V IS ABOVE THE 5-CELL WINDOW';
+          calloutAmber = true;
+          calloutHtml = '<strong>⚠️ Pill Mismatch Guardrail:</strong> You tapped "Snapped ~10.5/10.7V," but Resting Volts is <strong>' + volts.toFixed(2) + 'V</strong> (above the ' + chem + ' 5-cell floor of ' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V) and resistance is ' + (isNum(mohm) ? mohm.toFixed(2) + ' mΩ (≤12.0 mΩ).' : 'missing.');
+          diag.push('A battery resting at ' + volts.toFixed(2) + 'V currently has all 6 cells active — swapping without a verified ~' + shortLow.toFixed(1) + '–' + shortHigh.toFixed(1) + 'V drop risks a Club Assist chargeback.');
+          act.push('If you ran the 15s headlight flash + 60s rest and voltage truly snapped back to ~10.5V (Flooded) or ~10.7V (AGM), tap the Resting Volts card to enter that post-rest voltage.');
+          act.push('If voltage did NOT drop to the 5-cell floor, tap "Initial Scan" above to get the true Charge & Retest verdict.');
+        } else {
+          // snapMismatchLow: Voltage is way below 5-cell floor (e.g., 2.04V or 4.89V)
+          statusClass = 'status-amber';
+          icon = '⚠️';
+          title = 'VERIFY LOW VOLTAGE (' + volts.toFixed(2) + 'V) — NOT 5-CELL SNAP-BACK';
+          sub = 'SANITY CHECK • RUN 3-MIN BOOST OR FIX MISREAD DIGIT';
+          calloutAmber = true;
+          if (suspectOcrDigit) {
+            calloutHtml = '<strong>⚠️ Possible Misread Digit (' + volts.toFixed(2) + 'V):</strong> This is far below a 5-cell shorted floor (' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V). Check the B2Q screen in case a leading <strong>"1"</strong> was dropped (e.g., <strong>1' + volts.toFixed(2) + 'V</strong>), and tap the Resting Volts card to fix it.';
+          } else {
+            calloutHtml = '<strong>⚠️ Below 5-Cell Window (' + volts.toFixed(2) + 'V):</strong> A single shorted cell rests near ' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V (' + chem + '). ' + volts.toFixed(2) + 'V indicates severe deep discharge or a bricked battery — verify with Rule #3 (3-min boost).';
+          }
+          if (isNum(mohm) && mohm > 12.0) {
+            diag.push('Internal resistance reads very high at ' + mohm.toFixed(2) + ' mΩ (NOT low resistance) — heavily sulfated, internally open, or inflated by deep discharge / poor clamp contact.');
+          } else if (isNum(mohm)) {
+            diag.push('Resting at ' + volts.toFixed(2) + 'V with ' + mohm.toFixed(2) + ' mΩ — outside the ' + chem + ' 5-cell snap-back window.');
+          }
+          if (isNum(mohm) && mohm > 50.0) {
+            diag.push('Confirm B2Q clamps are biting directly onto bare lead posts (not steel bolts or terminal clamps).');
+          }
+          act.push('Step 1: Verify Resting Volts on the B2Q screen (tap the card above if OCR dropped a digit).');
+          act.push('Step 2: If truly under 11.5V, switch Drain/Boost to "Initial Scan" and run the 3-minute NOCO boost + 15-second headlight clear — if it stays <11.5V (or >12.0 mΩ above 11.5V), tap "<11.5V Post-Boost" and replace on scene.');
+        }
       }
       // Hard Fail #3: Failed Charge Acceptance after 3-Min Boost
       else if (boost === 'STAYED_LOW') {
-        statusClass = 'status-red';
-        icon = '🔴';
-        title = 'REPLACE ON SCENE — FAILED CHARGE ACCEPTANCE';
-        sub = '3RD REPLACE RULE • WON\'T CLIMB PAST 11.5V';
-        diag.push('Battery stayed under 11.5V' + (isNum(volts) ? ' (' + volts.toFixed(2) + 'V)' : '') + ' even after a 3-minute NOCO boost and 15-second headlight surface-charge clear.');
-        diag.push('Proves this ' + chem + ' battery will not accept a shop recharge (full ' + chem + ' rest is ' + fullRest + ').');
-        act.push('Proceed with warranty replacement on scene — chargeback-safe.');
-        act.push('Document post-boost / post-headlight-clear voltage in call notes.');
+        if (isNum(volts) && volts >= 11.5 && (!isNum(mohm) || mohm <= 12.0)) {
+          statusClass = 'status-amber';
+          icon = '⚠️';
+          title = 'VERIFY POST-BOOST VOLTAGE (' + volts.toFixed(2) + 'V)';
+          sub = 'SANITY CHECK • READING IS ABOVE 11.5V';
+          calloutAmber = true;
+          calloutHtml = '<strong>⚠️ Pill Mismatch:</strong> "<11.5V Post-Boost" is selected, but Resting Volts shows <strong>' + volts.toFixed(2) + 'V</strong>. Tap the Resting Volts card to enter the actual post-boost voltage, or select ">11.5V Post-Boost."';
+          diag.push('Rule #3 requires the battery to stay under 11.5V (or exceed 12.0 mΩ) after a 3-minute boost and 15-second headlight clear.');
+          act.push('Update Resting Volts to the actual post-boost reading so your verdict stays audit-safe.');
+        } else {
+          statusClass = 'status-red';
+          icon = '🔴';
+          title = 'REPLACE ON SCENE — FAILED CHARGE ACCEPTANCE';
+          sub = '3RD REPLACE RULE • WON\'T CLIMB PAST 11.5V';
+          diag.push('Battery stayed under 11.5V' + (isNum(volts) ? ' (' + volts.toFixed(2) + 'V)' : '') + ' even after a 3-minute NOCO boost and 15-second headlight surface-charge clear.');
+          if (isNum(mohm) && mohm > 12.0) {
+            diag.push('Internal resistance is also high (' + mohm.toFixed(2) + ' mΩ > 12.0 mΩ) — confirms permanent internal failure.');
+          }
+          diag.push('Proves this ' + chem + ' battery will not accept a shop recharge (full ' + chem + ' rest is ' + fullRest + ').');
+          act.push('Proceed with warranty replacement on scene — chargeback-safe.');
+          act.push('Document post-boost / post-headlight-clear voltage in call notes.');
+        }
       }
       // Missing Core Electrical Inputs
       else if (!isNum(volts) && !isNum(mohm)) {
@@ -1245,6 +1389,9 @@
         sub = '1ST REPLACE RULE • AUDIT-SAFE DEFECT VERIFIED';
         diag.push('Internal resistance is ' + mohm.toFixed(2) + ' mΩ' + (isNum(volts) ? ' at ' + volts.toFixed(2) + 'V (>11.5V)' : '') + ' — exceeds the 12.0 mΩ warranty cutoff' + (mohm > 15.0 ? ' and sits in the >15.0 mΩ Red Dead Zone.' : '.'));
         diag.push('Proves permanent internal plate failure rather than simple discharge (AGM runs even lower mΩ normally) — will fail supplier bench testing.');
+        if (mohm > 50.0) {
+          diag.push('Double-check clamps are on bare lead posts (not steel bolts or terminal clamps) to make sure extreme resistance (' + mohm.toFixed(2) + ' mΩ) is real.');
+        }
         act.push('Proceed with warranty replacement on scene (chargeback-safe).');
         act.push('Keep B2Q inputs 100% clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile) and note ' + mohm.toFixed(2) + ' mΩ.');
       }
@@ -1265,9 +1412,16 @@
         icon = '⚡';
         title = 'UNDER 11.5V — RUN 3-MIN BOOST & CLEAR FIRST';
         sub = '3RD REPLACE SCREEN • SEPARATE DEAD VS. DRAINED';
+        if (suspectOcrDigit) {
+          calloutAmber = true;
+          calloutHtml = '<strong>⚠️ Verify Voltage (' + volts.toFixed(2) + 'V):</strong> Extremely low reading — double-check the B2Q screen in case OCR dropped a leading <strong>"1"</strong> (e.g., <strong>1' + volts.toFixed(2) + 'V</strong>) before running a boost.';
+        }
         diag.push('Battery arrived deeply discharged at ' + volts.toFixed(2) + 'V (<11.5V). Low state of charge can inflate internal resistance' + (isNum(mohm) ? ' (currently ' + mohm.toFixed(2) + ' mΩ).' : '.'));
+        if (isNum(mohm) && mohm > 50.0) {
+          diag.push('Extreme resistance (' + mohm.toFixed(2) + ' mΩ) — verify B2Q clamps are on bare lead posts.');
+        }
         act.push('Run a 3-minute NOCO boost → unhook NOCO → turn headlights ON 15 sec (then OFF) to clear surface voltage → re-test B2Q.');
-        act.push('Tap "<11.5V Post-Boost" (Replace on Scene) or ">11.5V Post-Boost" (Serviceable) above once re-tested.');
+        act.push('Update Resting Volts & mΩ, then tap "<11.5V Post-Boost" (Replace on Scene) or ">11.5V Post-Boost" (Serviceable).');
       }
       // Summary screen only (voltage loaded, mOhm missing)
       else if (!isNum(mohm)) {
@@ -1276,7 +1430,7 @@
         title = 'NEED INTERNAL RESISTANCE (mΩ) TO FINISH';
         sub = 'SUMMARY SCREEN READ • TAP ">" ARROW ON B2QSCAN';
         diag.push('Resting voltage is ' + volts.toFixed(2) + 'V (' + chem + '), which is above the 11.5V floor and above the shorted-cell window.');
-        diag.push('B2QScan hides milliohms (mΩ) on the summary page—without mΩ you cannot check the >12.0 mΩ high-resistance rule.');
+        diag.push('B2QScan hides milliohms (mΩ) on the summary page — without mΩ you cannot check the >12.0 mΩ high-resistance rule.');
         act.push('Tap the yellow "Charge and retest >" bar on B2QScan to open the Detail Screen, then snap that screen OR tap the Resistance card above to type mΩ.');
       }
       // Orange Zone Serviceable (10.0 to 12.0 mOhm)
@@ -1318,11 +1472,33 @@
         }
       }
 
+      // PROMOTE CRITICAL CHARGING SYSTEM WARNINGS INTO MAIN CALLOUT & ACTION LIST
+      if (isOvercharging) {
+        var overMsg = '<strong>🚨 OVERCHARGING ALTERNATOR (' + alt.toFixed(2) + 'V &gt; 14.8V):</strong> Confirm NOCO was turned <strong>OFF</strong> during the charging test. If confirmed, a failing voltage regulator is boiling electrolyte out of the battery — warn the member it will cook a new battery unless repaired immediately.';
+        calloutHtml = calloutHtml ? (overMsg + '<br/><br/>' + calloutHtml) : overMsg;
+        calloutAmber = false;
+        act.unshift('🚨 Alternator Overcharge (' + alt.toFixed(2) + 'V): Confirm NOCO was OFF during charging test. Warn member to have the alternator/voltage regulator inspected ASAP before it cooks the replacement battery.');
+      } else if (isWeakAlt) {
+        var weakMsg = '<strong>⚠️ WEAK ALTERNATOR (' + alt.toFixed(2) + 'V &lt; 13.2V):</strong> Confirm NOCO was OFF with brights &amp; A/C on high. A drive cycle will NOT recharge the battery, and a new battery will drain dead again until the charging system is fixed.';
+        calloutHtml = calloutHtml ? (weakMsg + '<br/><br/>' + calloutHtml) : weakMsg;
+        calloutAmber = true;
+        act.unshift('⚠️ Weak Alternator (' + alt.toFixed(2) + 'V): Do not promise a 30–45 min drive will recharge the car — advise the member to have the alternator/charging system checked.');
+      }
+
       var card = document.getElementById('verdictCard');
       card.className = 'verdict-card ' + statusClass;
       document.getElementById('verdictIcon').textContent = icon;
       document.getElementById('verdictTitle').textContent = title;
       document.getElementById('verdictSub').textContent = sub;
+
+      var calloutEl = document.getElementById('critCallout');
+      if (calloutHtml) {
+        calloutEl.innerHTML = calloutHtml;
+        calloutEl.className = 'crit-callout active' + (calloutAmber ? ' amber-callout' : '');
+      } else {
+        calloutEl.innerHTML = '';
+        calloutEl.className = 'crit-callout';
+      }
 
       document.getElementById('diagnosisList').innerHTML = diag.map(function (t) { return '<li>' + t + '</li>'; }).join('');
       document.getElementById('actionList').innerHTML = act.map(function (t) { return '<li>' + t + '</li>'; }).join('');
@@ -1334,7 +1510,7 @@
       }
       if (isNum(alt) && alt > 0) {
         if (alt < 13.2) alerts.push('⚠️ Weak Alternator: ' + alt.toFixed(2) + 'V (<13.2V)');
-        else if (alt > 14.8) alerts.push('⚠️ Overcharging: ' + alt.toFixed(2) + 'V (>14.8V)');
+        else if (alt > 14.8) alerts.push('🚨 Overcharging: ' + alt.toFixed(2) + 'V (>14.8V)');
         else alerts.push('✅ Alternator OK: ' + alt.toFixed(2) + 'V');
       }
       document.getElementById('alertStrip').innerHTML = alerts.map(function (a) {
@@ -1454,7 +1630,6 @@
               return;
             }
 
-            // Detect bright screen bounding box to crop out dark black photo borders
             var imgData = ctx.getImageData(0, 0, w, h);
             var d = imgData.data;
             var minX = w, minY = h, maxX = 0, maxY = 0;
@@ -1484,7 +1659,6 @@
               cropH = Math.min(h - cropY, (maxY - minY) + padY * 2);
             }
 
-            // Upscale cropped screen to comfortable OCR width & enhance grayscale contrast
             var targetW = Math.min(1400, Math.max(900, cropW));
             var targetH = Math.round(cropH * (targetW / cropW));
             var c2 = document.createElement('canvas');
@@ -1497,7 +1671,6 @@
             var px = d2.data;
             for (var i = 0; i < px.length; i += 4) {
               var g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-              // Gentle contrast stretch centered at mid-grey so faint labels sharpen
               var stretched = clamp((g - 128) * 1.45 + 128, 0, 255);
               px[i] = px[i + 1] = px[i + 2] = stretched;
             }
@@ -1514,23 +1687,16 @@
       });
     }
 
-    // Lazy-load Tesseract only when needed (keeps app instant & 100% offline-safe)
     function ensureTesseract() {
       return new Promise(function (resolve, reject) {
         if (window.Tesseract) {
-          tesseractLoaded = true;
           resolve(window.Tesseract);
           return;
         }
         var script = document.createElement('script');
         script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-        script.onload = function () {
-          tesseractLoaded = true;
-          resolve(window.Tesseract);
-        };
-        script.onerror = function () {
-          reject(new Error('Could not load OCR engine (check internet connection)'));
-        };
+        script.onload = function () { resolve(window.Tesseract); };
+        script.onerror = function () { reject(new Error('Could not load OCR engine (check internet connection)')); };
         document.head.appendChild(script);
       });
     }
@@ -1548,24 +1714,20 @@
       if (sub !== undefined) document.getElementById('ocrStatusSub').textContent = sub;
     }
 
-    // Smart B2QScan Parser (supports both Detail Screen and Summary Screen + Y-row matching)
+    // Smart B2QScan Parser (supports Detail Screen & Summary Screen + Y-row matching)
     function extractFromTesseractResult(data) {
       var rawText = (data && data.text) ? data.text : '';
       var lines = rawText.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
       var joined = lines.join('\n');
-
       var found = {};
 
-      // Helper: build horizontal row strings using word Y coordinates (beats column-scrambled OCR!)
       var rowStrings = [];
       if (data && Array.isArray(data.words) && data.words.length) {
         var sorted = data.words.slice().filter(function (w) {
           return w && w.text && w.text.trim() && w.bbox;
         });
         sorted.sort(function (a, b) {
-          var ay = (a.bbox.y0 + a.bbox.y1) / 2;
-          var by = (b.bbox.y0 + b.bbox.y1) / 2;
-          return ay - by;
+          return ((a.bbox.y0 + a.bbox.y1) / 2) - ((b.bbox.y0 + b.bbox.y1) / 2);
         });
 
         var rows = [];
@@ -1618,13 +1780,10 @@
         var row = searchRows[rIdx];
         var low = row.toLowerCase();
 
-        // Charging / Alternator Voltage (check before generic "voltage")
         if ((low.indexOf('charging') !== -1 || low.indexOf('alternator') !== -1) && !isNum(found.alt)) {
           var av = firstDecimal(row, 11.0, 17.5);
           if (isNum(av)) found.alt = av;
-        }
-        // Cranking Voltage (check before generic "voltage")
-        else if (low.indexOf('cranking') !== -1) {
+        } else if (low.indexOf('cranking') !== -1) {
           var cv = firstDecimal(row, 4.0, 12.5);
           if (isNum(cv) && !isNum(found.crank)) found.crank = cv;
           var pctM = row.match(/(\d{1,3})\s*%/);
@@ -1632,32 +1791,27 @@
             var p = parseInt(pctM[1], 10);
             if (p >= 0 && p <= 100) found.crankPct = p;
           }
-        }
-        // Resting Voltage / State of Charge row
-        else if ((low.indexOf('voltage') !== -1 || low.indexOf('state of charge') !== -1) && !isNum(found.volts)) {
-          var rv = firstDecimal(row, 5.0, 14.5);
+        } else if ((low.indexOf('voltage') !== -1 || low.indexOf('state of charge') !== -1) && !isNum(found.volts)) {
+          // Allow down to 1.0V so truly bricked batteries still show up (sanity check flags <6V)
+          var rv = firstDecimal(row, 1.0, 14.5);
           if (isNum(rv)) found.volts = rv;
         }
 
-        // Internal Resistance (mOhm / m0hm / mQhm / mΩ)
         if ((low.indexOf('resistance') !== -1 || /m[o0qΩ]hm/i.test(row)) && !isNum(found.mohm)) {
-          var rm = firstDecimal(row, 1.0, 99.0);
+          var rm = firstDecimal(row, 1.0, 150.0);
           if (isNum(rm)) found.mohm = rm;
         }
 
-        // Conductance (MHO)
         if ((low.indexOf('conductance') !== -1 || /\bmh[o0]\b/i.test(row)) && !isNum(found.mho)) {
-          var mh = firstInt(row, 15, 2500);
+          var mh = firstInt(row, 10, 2500);
           if (isNum(mh)) found.mho = mh;
         }
 
-        // Rated CCA
         if ((low.indexOf('rating') !== -1 || /\bcca\b/i.test(row)) && !isNum(found.cca)) {
           var cc = firstInt(row, 200, 1600);
           if (isNum(cc)) found.cca = cc;
         }
 
-        // Standalone percentage bar (e.g. "51%" on Detail Screen cranking bar)
         if (!isNum(found.crankPct) && low.indexOf('charge') === -1) {
           var sp = row.match(/\b(\d{1,3})\s*%/);
           if (sp) {
@@ -1666,14 +1820,12 @@
           }
         }
 
-        // Chemistry detection
         if (/\bagm\b/i.test(row)) found.chem = 'AGM';
         else if (/\b(flooded|sli|regular|wet)\b/i.test(row)) found.chem = 'FLOODED';
       }
 
-      // Secondary full-text regex fallbacks in case a unit appeared without the label
       if (!isNum(found.mohm)) {
-        var r2 = joined.match(/(\d{1,2}[.,]\d{1,2})\s*m[o0qΩ]hm/i);
+        var r2 = joined.match(/(\d{1,3}[.,]\d{1,2})\s*m[o0qΩ]hm/i);
         if (r2) found.mohm = parseFloat(r2[1].replace(',', '.'));
       }
       if (!isNum(found.mho)) {
@@ -1757,7 +1909,6 @@
         var updatedCards = [];
         var labels = [];
 
-        // Clear previous numeric values when a fresh photo actually finds numbers so stale demo values don't mix in
         var countFound = ['volts', 'mohm', 'mho', 'cca', 'crank', 'crankPct', 'alt'].filter(function (k) {
           return isNum(found[k]);
         }).length;
@@ -1785,8 +1936,11 @@
           evaluate();
           flashCards(updatedCards);
 
-          setOcrProgress(-1, '✅ Loaded ' + countFound + ' reading' + (countFound === 1 ? '' : 's') + ': ' + labels.join(' • '),
-            isNum(state.mohm) ? 'Verify numbers below & tap context pills' : 'mΩ not visible on this screen — tap Resistance card or scan Detail Screen');
+          var subMsg = isNum(state.volts) && state.volts < 6.0
+            ? '⚠️ Verify Resting Volts (' + state.volts.toFixed(2) + 'V) — check if glare dropped a leading "1"'
+            : (isNum(state.mohm) ? 'Verify numbers below & tap context pills' : 'mΩ not visible on this screen — tap Resistance card or scan Detail Screen');
+
+          setOcrProgress(-1, '✅ Loaded ' + countFound + ' reading' + (countFound === 1 ? '' : 's') + ': ' + labels.join(' • '), subMsg);
         } else {
           setOcrProgress(-1, '⚠️ Screen glare blocked auto-read',
             'Tap any gauge card below to type values, or add a free Gemini API key under ⚙️ for night-photo reading.');
@@ -1814,7 +1968,6 @@
       }
     }
 
-    // Wire up all event listeners safely
     function init() {
       bindPills();
 
