@@ -788,6 +788,131 @@
       margin-bottom: 6px;
     }
 
+    .pretest-btn {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #FCD34D;
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pretest-btn:active {
+      transform: scale(0.96);
+    }
+
+    .cancel-pill {
+      background: #1E293B;
+      border: 1px solid #475569;
+      color: #E2E8F0;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cancel-pill:active {
+      transform: scale(0.96);
+    }
+
+    .pretest-calc {
+      background: #090D16;
+      border: 1px solid #1E293B;
+      border-radius: 12px;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+    }
+
+    .pretest-calc-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .pretest-calc input {
+      width: 100%;
+      background: #111827;
+      border: 1px solid #334155;
+      color: #FFFFFF;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .pretest-calc input:focus {
+      outline: none;
+      border-color: #3B82F6;
+    }
+
+    .pretest-calc-out {
+      margin-top: 7px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #93C5FD;
+    }
+
+    .pretest-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.73rem;
+      line-height: 1.38;
+      margin-bottom: 10px;
+    }
+
+    .pretest-table th {
+      text-align: left;
+      padding: 6px 6px;
+      background: #090D16;
+      color: #94A3B8;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid #334155;
+    }
+
+    .pretest-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #1E293B;
+      vertical-align: top;
+      color: #E2E8F0;
+    }
+
+    .pretest-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pt-tag {
+      display: inline-block;
+      font-size: 0.63rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 5px;
+      margin-bottom: 2px;
+    }
+
+    .pt-green { background: rgba(16, 185, 129, 0.18); color: #34D399; }
+    .pt-amber { background: rgba(245, 158, 11, 0.18); color: #FBBF24; }
+    .pt-red { background: rgba(239, 68, 68, 0.18); color: #F87171; }
+
+    .pretest-notes {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: #CBD5E1;
+    }
+
+    .pretest-notes li {
+      margin-bottom: 5px;
+    }
+
     .key-status {
       font-size: 0.74rem;
       font-weight: 700;
@@ -832,10 +957,11 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v6</span>
+      <span class="ver-tag">v7</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
+      <button type="button" class="pretest-btn" id="btnPreTest">Pre Test</button>
       <button type="button" class="icon-btn" id="btnClear">Clear</button>
       <button type="button" class="icon-btn" id="btnSettings" aria-label="Settings">⚙️</button>
     </div>
@@ -1020,6 +1146,76 @@
       <p><strong>Milliohm (mΩ) Guide (&gt;11.5V):</strong> BCI new baseline 3–10 mΩ • Consumer Guide: &lt;10.0 mΩ Green (Recharge), 10.0–15.0 mΩ Orange (Aging), &gt;15.0 mΩ Red (Dead) • <strong>Warranty Audit Cutoff: &gt;12.0 mΩ</strong>.</p>
     </div>
   </details>
+
+  <!-- Pre Test Pop-Up Modal -->
+  <div class="modal-backdrop" id="preTestModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>⚡ Pre Test — Avoid "Charge &amp; Retest"</span>
+        <button type="button" class="cancel-pill" id="btnCancelPreTestTop">Cancel</button>
+      </div>
+
+      <div class="pretest-calc">
+        <div style="font-size:0.68rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.04em;">
+          Quick Measured CCA % Check (Bare Lead Posts • NOCO OFF)
+        </div>
+        <div class="pretest-calc-row">
+          <input type="number" inputmode="numeric" id="ptRatedCca" placeholder="Rated CCA (e.g. 700)" />
+          <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="Measured CCA (e.g. 460)" />
+        </div>
+        <div class="pretest-calc-out" id="ptCalcOut">Enter Rated &amp; Measured CCA to check the 65% floor.</div>
+      </div>
+
+      <table class="pretest-table">
+        <thead>
+          <tr>
+            <th>Volts &amp; CCA %</th>
+            <th>Action Before Logging B2Q</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>≥ 12.2V</strong><br/><span class="pt-tag pt-green">≥ 75% CCA</span><br/><span style="color:#94A3B8;">(≤10 mΩ)</span></td>
+            <td><strong>Log B2Q directly.</strong> Prints <strong>Good / Recharge</strong> cleanly without "Charge &amp; Retest."</td>
+          </tr>
+          <tr>
+            <td><strong>≥ 12.2V</strong><br/><span class="pt-tag pt-amber">65%–74%</span><br/><span style="color:#94A3B8;">(10–12 mΩ)</span></td>
+            <td><strong>Log B2Q directly.</strong> Aging but serviceable — prints <strong>Good / Recharge</strong> (do not swap under Exclusion a).</td>
+          </tr>
+          <tr>
+            <td><strong>≥ 12.2V</strong><br/><span class="pt-tag pt-red">&lt; 65% CCA</span><br/><span style="color:#94A3B8;">(&gt;12.0 mΩ)</span></td>
+            <td><strong>Log B2Q directly.</strong> Prints <strong>Replace Now</strong> cleanly and passes supplier bench audit.</td>
+          </tr>
+          <tr>
+            <td><strong>11.5V–12.1V</strong><br/><span class="pt-tag pt-amber">≥ 65% CCA</span><br/><span style="color:#94A3B8;">(≤12.0 mΩ)</span></td>
+            <td><strong>Primary "Charge &amp; Retest" trap:</strong> Top off <strong>3–5 min</strong> on a 13.8V–14.5V charging system (or 3-min NOCO boost), shut off, <strong>turn on lights 15s (then OFF)</strong>, then log B2Q above 12.2V.</td>
+          </tr>
+          <tr>
+            <td><strong>11.5V–12.1V</strong><br/><span class="pt-tag pt-red">&lt; 65% CCA</span><br/><span style="color:#94A3B8;">(&gt;12.0 mΩ)</span></td>
+            <td><strong>Top off 3–5 min</strong> + <strong>turn on lights 15s (then OFF)</strong>, then log B2Q: stays &gt;12.0 mΩ above 11.5V = <strong>Replace</strong>; drops ≤12.0 mΩ = jumpstart &amp; drive.</td>
+          </tr>
+          <tr>
+            <td><strong>~10.4–10.75V</strong><br/><span class="pt-tag pt-red">5-Cell Floor</span><br/><span style="color:#94A3B8;">(Any CCA %)</span></td>
+            <td><strong>Dead shorted cell — do NOT charge.</strong> Shut off, <strong>turn on lights 15s (then OFF)</strong>, unhook <strong>60s</strong>, re-clamp bare posts. Verified snap-back = <strong>Replace on Scene</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>&lt; 11.5V</strong><br/><span class="pt-tag pt-amber">Flat / Low</span><br/><span style="color:#94A3B8;">(Collapsed %)</span></td>
+            <td><strong>Condition 3 min</strong> (NOCO override or idle on good charging system), shut off/unhook, <strong>turn on lights 15s (then OFF)</strong>, re-test: &lt;11.5V or &gt;12.0 mΩ (&gt;11.5V) = <strong>Replace</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul class="pretest-notes">
+        <li><strong>Strip surface charge first:</strong> Always <strong>turn on lights 15s (then OFF)</strong> after boosting or idling before logging B2Q.</li>
+        <li><strong>Charging check:</strong> If charging voltage is <strong>&lt;13.2V</strong> or <strong>&gt;14.8V</strong> (NOCO OFF), use the 3-min NOCO override instead of idling.</li>
+        <li><strong>Keep inputs exact:</strong> Always enter exact Rated CCA and Flooded vs. AGM profile (never inflate CCA to force a Replace print).</li>
+      </ul>
+
+      <div class="modal-actions" style="margin-top:12px;">
+        <button type="button" class="btn-secondary" id="btnCancelPreTestBottom" style="width:100%;border-radius:999px;">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Explanation Pop-Up Modal -->
   <div class="modal-backdrop" id="explainModal">
@@ -2509,6 +2705,49 @@
       });
       document.getElementById('photoInput').addEventListener('change', handlePhotoUpload);
 
+      function openPreTestModal() {
+        var rIn = document.getElementById('ptRatedCca');
+        if (rIn && !rIn.value && isNum(state.cca)) {
+          rIn.value = state.cca;
+        }
+        updatePreTestCalc();
+        document.getElementById('preTestModal').classList.add('open');
+      }
+
+      function closePreTestModal() {
+        document.getElementById('preTestModal').classList.remove('open');
+      }
+
+      function updatePreTestCalc() {
+        var rated = parseFloat(document.getElementById('ptRatedCca').value);
+        var meas = parseFloat(document.getElementById('ptMeasCca').value);
+        var out = document.getElementById('ptCalcOut');
+        if (isNum(rated) && rated > 0 && isNum(meas) && meas >= 0) {
+          var pct = Math.round((meas / rated) * 100);
+          var floor65 = Math.round(rated * 0.65);
+          var zone = pct >= 75 ? '≥75% (Healthy — top off if <12.2V)' :
+                     pct >= 65 ? '65%–74% (Aging/Serviceable — top off if <12.2V)' :
+                                 '<65% (Weak/Failed — Replace if ≥12.2V, or condition 3m if <11.5V)';
+          out.innerHTML = 'Measured CCA: <strong>' + pct + '%</strong> (' + Math.round(meas) + ' / ' + Math.round(rated) + ' CCA • 65% floor = ' + floor65 + ' CCA) — ' + zone;
+          out.style.color = pct >= 75 ? '#34D399' : (pct >= 65 ? '#FBBF24' : '#F87171');
+        } else if (isNum(rated) && rated > 0) {
+          out.innerHTML = '65% floor for ' + Math.round(rated) + ' CCA = <strong>' + Math.round(rated * 0.65) + ' CCA</strong> (75% = ' + Math.round(rated * 0.75) + ' CCA)';
+          out.style.color = '#93C5FD';
+        } else {
+          out.textContent = 'Enter Rated & Measured CCA to check the 65% floor.';
+          out.style.color = '#93C5FD';
+        }
+      }
+
+      document.getElementById('btnPreTest').addEventListener('click', openPreTestModal);
+      document.getElementById('btnCancelPreTestTop').addEventListener('click', closePreTestModal);
+      document.getElementById('btnCancelPreTestBottom').addEventListener('click', closePreTestModal);
+      document.getElementById('preTestModal').addEventListener('click', function (e) {
+        if (e.target === this) closePreTestModal();
+      });
+      document.getElementById('ptRatedCca').addEventListener('input', updatePreTestCalc);
+      document.getElementById('ptMeasCca').addEventListener('input', updatePreTestCalc);
+
       document.getElementById('btnDemo').addEventListener('click', function () {
         state = Object.assign({}, DEMO_STATE);
         document.getElementById('ocrBanner').classList.remove('active');
@@ -2574,6 +2813,7 @@
       updateNetBadge();
       syncPills();
       evaluate();
+      openPreTestModal();
     }
 
     if (document.readyState === 'loading') {
