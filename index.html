@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#05070B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>B2Q Field Triage</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #05070B;
       --card: #101622;
       --card-elevated: #161F30;
       --border: #1F2937;
+      --border-light: #334155;
       --text: #F8FAFC;
       --muted: #94A3B8;
       --blue: #2563EB;
-      --blue-glow: rgba(37, 99, 235, 0.35);
+      --blue-glow: rgba(37, 99, 235, 0.42);
       --green: #10B981;
       --green-bg: rgba(16, 185, 129, 0.14);
       --amber: #F59E0B;
@@ -37,7 +38,7 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding: 12px 12px 28px;
+      padding: 12px 12px 34px;
       max-width: 520px;
       margin-inline: auto;
     }
@@ -47,15 +48,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 12px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 1.08rem;
+      gap: 7px;
+      font-weight: 900;
+      font-size: 1.02rem;
       letter-spacing: 0.03em;
     }
 
@@ -67,72 +69,106 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .status-pill {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       background: var(--green-bg);
       border: 1px solid rgba(16, 185, 129, 0.45);
       color: #34D399;
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 4px 9px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 4px 8px;
       border-radius: 999px;
       letter-spacing: 0.04em;
+      white-space: nowrap;
     }
 
     .icon-btn {
       background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      color: #CBD5E1;
+      border-radius: 9px;
       padding: 6px 9px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
     }
 
     .icon-btn:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
 
-    /* Camera Button */
+    /* Error Bar */
+    .error-bar {
+      display: none;
+      background: #7F1D1D;
+      border: 1px solid #F87171;
+      color: #FEE2E2;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.76rem;
+      margin-bottom: 10px;
+    }
+
+    /* Camera CTA Row */
+    .cta-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
     .snap-btn {
-      width: 100%;
+      flex: 1;
       background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
       color: #FFFFFF;
       border: 1px solid #60A5FA;
       border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 0.98rem;
+      padding: 13px 14px;
+      font-size: 0.92rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 6px 20px var(--blue-glow);
       cursor: pointer;
-      margin-bottom: 10px;
     }
 
     .snap-btn:active {
       transform: scale(0.99);
     }
 
+    .demo-btn {
+      background: var(--card-elevated);
+      color: #93C5FD;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .demo-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* OCR Progress & Result Banner */
     .ocr-banner {
       display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      gap: 8px;
       background: var(--card-elevated);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-light);
       border-radius: 12px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
+      padding: 10px 11px;
+      margin-bottom: 12px;
       font-size: 0.78rem;
     }
 
@@ -140,13 +176,65 @@
       display: flex;
     }
 
+    .ocr-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     .ocr-thumb {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 8px;
       object-fit: cover;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-light);
       flex-shrink: 0;
+    }
+
+    .progress-wrap {
+      height: 5px;
+      border-radius: 999px;
+      background: #0F172A;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-wrap.active {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3B82F6, #34D399);
+      transition: width 0.2s ease;
+    }
+
+    .ocr-raw-toggle {
+      background: none;
+      border: none;
+      color: #60A5FA;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+      display: none;
+    }
+
+    .ocr-raw-box {
+      display: none;
+      background: #090D16;
+      border: 1px solid #1E293B;
+      border-radius: 8px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.68rem;
+      color: #CBD5E1;
+      max-height: 110px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     /* 2x2 Gauge Grid */
@@ -163,19 +251,28 @@
       border-radius: 14px;
       padding: 11px 12px;
       cursor: pointer;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      text-align: left;
+      width: 100%;
+      color: inherit;
     }
 
     .gauge-card:active {
       border-color: var(--blue);
+      transform: scale(0.99);
+    }
+
+    .gauge-card.flash {
+      border-color: #34D399;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
     }
 
     .gauge-label {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.68rem;
-      font-weight: 700;
+      font-size: 0.67rem;
+      font-weight: 800;
       color: var(--muted);
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -183,8 +280,9 @@
     }
 
     .edit-hint {
-      font-size: 0.65rem;
-      color: #64748B;
+      font-size: 0.63rem;
+      color: #60A5FA;
+      font-weight: 700;
     }
 
     .gauge-main {
@@ -196,14 +294,14 @@
     }
 
     .gauge-val {
-      font-size: 1.42rem;
-      font-weight: 800;
+      font-size: 1.38rem;
+      font-weight: 900;
       line-height: 1.1;
     }
 
     .gauge-sub {
-      font-size: 0.74rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
       color: var(--muted);
       text-align: right;
     }
@@ -214,7 +312,7 @@
       border: 1px solid rgba(16, 185, 129, 0.4);
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
     }
 
@@ -224,7 +322,7 @@
       border: 1px solid rgba(245, 158, 11, 0.45);
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
     }
 
@@ -234,7 +332,7 @@
       border: 1px solid rgba(239, 68, 68, 0.45);
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
     }
 
@@ -249,19 +347,19 @@
     }
 
     .meter-volts {
-      background: linear-gradient(90deg, #EF4444 0%, #EF4444 28%, #F59E0B 32%, #F59E0B 62%, #10B981 66%, #10B981 100%);
+      background: linear-gradient(90deg, #EF4444 0%, #EF4444 35%, #F59E0B 40%, #F59E0B 68%, #10B981 73%, #10B981 100%);
     }
 
     .meter-mohm {
-      background: linear-gradient(90deg, #10B981 0%, #10B981 48%, #F59E0B 52%, #F59E0B 66%, #EF4444 70%, #EF4444 100%);
+      background: linear-gradient(90deg, #10B981 0%, #10B981 48%, #F59E0B 52%, #F59E0B 62%, #EF4444 65%, #EF4444 100%);
     }
 
     .meter-crank {
-      background: linear-gradient(90deg, #EF4444 0%, #EF4444 40%, #F59E0B 44%, #F59E0B 72%, #10B981 76%, #10B981 100%);
+      background: linear-gradient(90deg, #EF4444 0%, #EF4444 45%, #F59E0B 50%, #F59E0B 72%, #10B981 76%, #10B981 100%);
     }
 
     .meter-alt {
-      background: linear-gradient(90deg, #EF4444 0%, #EF4444 24%, #10B981 28%, #10B981 76%, #EF4444 80%, #EF4444 100%);
+      background: linear-gradient(90deg, #EF4444 0%, #EF4444 26%, #10B981 30%, #10B981 78%, #EF4444 82%, #EF4444 100%);
     }
 
     .meter-needle {
@@ -271,13 +369,13 @@
       height: 14px;
       background: #FFFFFF;
       border-radius: 2px;
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.95);
       transform: translateX(-50%);
-      transition: left 0.25s ease;
+      transition: left 0.25s ease, opacity 0.2s ease;
     }
 
     .gauge-foot {
-      font-size: 0.69rem;
+      font-size: 0.68rem;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
@@ -286,7 +384,7 @@
 
     /* Context Selectors */
     .section-title {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 800;
       letter-spacing: 0.06em;
       color: var(--muted);
@@ -298,7 +396,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 11px;
+      padding: 11px;
       margin-bottom: 12px;
     }
 
@@ -306,8 +404,8 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding-bottom: 9px;
-      margin-bottom: 9px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
       border-bottom: 1px solid #192234;
     }
 
@@ -317,17 +415,21 @@
       border-bottom: none;
     }
 
-    .selector-row-inline {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
+    .selector-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #192234;
     }
 
     .row-label {
-      font-size: 0.73rem;
-      font-weight: 700;
+      font-size: 0.71rem;
+      font-weight: 800;
       color: #CBD5E1;
       letter-spacing: 0.03em;
+      text-transform: uppercase;
     }
 
     .pill-wrap {
@@ -341,13 +443,19 @@
       color: #CBD5E1;
       border: 1px solid #293548;
       border-radius: 10px;
-      padding: 8px 11px;
+      padding: 9px 10px;
       font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
       flex: 1 1 auto;
       text-align: center;
-      transition: all 0.12s ease;
+      user-select: none;
+      touch-action: manipulation;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .pill:active {
+      transform: scale(0.96);
     }
 
     .pill.active {
@@ -359,17 +467,19 @@
 
     .pill.danger.active {
       background: #DC2626;
+      color: #FFFFFF;
       border-color: #FCA5A5;
-      box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
     }
 
     /* Verdict Card */
     .verdict-card {
       border-radius: 16px;
-      padding: 14px 14px;
+      padding: 14px;
       border: 1.5px solid var(--amber);
       background: var(--amber-bg);
       margin-bottom: 12px;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .verdict-card.status-red {
@@ -389,12 +499,17 @@
 
     .verdict-card.status-blue {
       border-color: #3B82F6;
-      background: rgba(37, 99, 235, 0.15);
+      background: rgba(37, 99, 235, 0.16);
     }
 
     .verdict-card.status-purple {
       border-color: var(--purple);
       background: var(--purple-bg);
+    }
+
+    .verdict-card.status-slate {
+      border-color: #475569;
+      background: #111827;
     }
 
     .verdict-header {
@@ -405,7 +520,7 @@
     }
 
     .verdict-icon {
-      font-size: 1.25rem;
+      font-size: 1.28rem;
       line-height: 1.1;
     }
 
@@ -417,7 +532,7 @@
     }
 
     .verdict-subtitle {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       opacity: 0.9;
       margin-top: 2px;
@@ -426,11 +541,11 @@
     .verdict-section {
       margin-top: 10px;
       padding-top: 9px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: 1px solid rgba(255, 255, 255, 0.13);
     }
 
     .verdict-sec-title {
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -442,12 +557,12 @@
       margin: 0;
       padding-left: 17px;
       font-size: 0.81rem;
-      line-height: 1.42;
+      line-height: 1.44;
       color: #F8FAFC;
     }
 
     .verdict-list li {
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
 
     .alert-strip {
@@ -462,7 +577,7 @@
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 8px;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.16);
     }
 
@@ -471,7 +586,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 12px;
+      padding: 11px 12px;
       font-size: 0.79rem;
     }
 
@@ -494,7 +609,7 @@
       padding-top: 10px;
       border-top: 1px solid var(--border);
       color: #CBD5E1;
-      line-height: 1.45;
+      line-height: 1.48;
     }
 
     .ref-body p {
@@ -506,7 +621,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.8);
       z-index: 50;
       align-items: flex-end;
       justify-content: center;
@@ -524,6 +639,8 @@
       border: 1px solid #334155;
       border-radius: 18px;
       padding: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
     .modal-title {
@@ -544,7 +661,7 @@
 
     .input-box label {
       display: block;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 700;
       color: var(--muted);
       margin-bottom: 4px;
@@ -562,6 +679,11 @@
       font-weight: 700;
     }
 
+    .input-box input:focus {
+      outline: none;
+      border-color: #3B82F6;
+    }
+
     .modal-actions {
       display: flex;
       gap: 8px;
@@ -573,7 +695,7 @@
       color: #FFFFFF;
       border: none;
       border-radius: 10px;
-      padding: 11px;
+      padding: 12px;
       font-weight: 800;
       font-size: 0.86rem;
       cursor: pointer;
@@ -584,7 +706,7 @@
       color: #CBD5E1;
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 11px 14px;
+      padding: 12px 14px;
       font-weight: 700;
       font-size: 0.86rem;
       cursor: pointer;
@@ -600,149 +722,1167 @@
       <span>B2Q FIELD TRIAGE</span>
     </div>
     <div class="header-actions">
-      <div class="status-pill" id="netBadge">● OFFLINE READY</div>
-      <button class="icon-btn" onclick="resetDefaults()" title="Reset sample">Reset</button>
-      <button class="icon-btn" onclick="openSettings()" title="OCR Settings">⚙️</button>
+      <div class="status-pill" id="netBadge">● READY</div>
+      <button type="button" class="icon-btn" id="btnClear">Clear</button>
+      <button type="button" class="icon-btn" id="btnSettings" aria-label="Settings">⚙️</button>
     </div>
   </div>
 
-  <!-- Camera / Photo Scan CTA -->
-  <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)" />
-  <button class="snap-btn" onclick="document.getElementById('photoInput').click()">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-      <circle cx="12" cy="13" r="4"/>
-    </svg>
-    <span>SNAP / UPLOAD B2Q DETAIL SCREEN</span>
-  </button>
+  <!-- Visible Runtime Error Bar (Hidden unless error occurs) -->
+  <div class="error-bar" id="errorBar"></div>
 
+  <!-- Camera / Upload + Demo Row -->
+  <input type="file" id="photoInput" accept="image/*" style="display:none" />
+  <div class="cta-row">
+    <button type="button" class="snap-btn" id="btnSnap">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <span>SNAP / UPLOAD B2Q SCREEN</span>
+    </button>
+    <button type="button" class="demo-btn" id="btnDemo">Demo</button>
+  </div>
+
+  <!-- OCR Status Banner -->
   <div class="ocr-banner" id="ocrBanner">
-    <img id="ocrThumb" class="ocr-thumb" alt="B2Q scan preview" />
-    <div style="flex:1">
-      <div id="ocrStatusTitle" style="font-weight:800;color:#F8FAFC;">Reading B2Q Screen...</div>
-      <div id="ocrStatusSub" style="color:#94A3B8;font-size:0.72rem;">Tap any gauge card below to fine-tune values</div>
+    <div class="ocr-top">
+      <img id="ocrThumb" class="ocr-thumb" alt="B2Q scan preview" />
+      <div style="flex:1;min-width:0;">
+        <div id="ocrStatusTitle" style="font-weight:800;color:#F8FAFC;">Ready</div>
+        <div id="ocrStatusSub" style="color:#94A3B8;font-size:0.72rem;margin-top:2px;"></div>
+      </div>
     </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <button type="button" class="ocr-raw-toggle" id="ocrRawToggle">Show raw scanned text ▾</button>
+    <div class="ocr-raw-box" id="ocrRawBox"></div>
   </div>
 
-  <!-- 2x2 Graphical Gauge Cards (Tap any card to edit) -->
+  <!-- 2x2 Graphical Gauge Cards -->
   <div class="grid-2x2">
-    <!-- Card 1: Resting Volts -->
-    <div class="gauge-card" onclick="openEditModal()">
+    <button type="button" class="gauge-card" id="cardVolts" data-focus="inVolts">
       <div class="gauge-label">
         <span>RESTING VOLTS</span>
-        <span class="edit-hint">EDIT</span>
+        <span class="edit-hint">TAP TO EDIT</span>
       </div>
       <div class="gauge-main">
-        <span class="gauge-val" id="dispVolts" style="color:#FBBF24;">11.90 V</span>
-        <span class="gauge-sub" id="dispSoc">~11% SoC</span>
+        <span class="gauge-val" id="dispVolts">-- V</span>
+        <span class="gauge-sub" id="dispSoc">--</span>
       </div>
       <div class="meter-track meter-volts">
-        <div class="meter-needle" id="needleVolts" style="left:45%;"></div>
+        <div class="meter-needle" id="needleVolts" style="left:50%;opacity:0;"></div>
       </div>
-      <div class="gauge-foot" id="footVolts">Above 11.5V acceptance floor</div>
-    </div>
+      <div class="gauge-foot" id="footVolts">Scan photo or tap to enter</div>
+    </button>
 
-    <!-- Card 2: Internal Resistance -->
-    <div class="gauge-card" onclick="openEditModal()">
+    <button type="button" class="gauge-card" id="cardMohm" data-focus="inMohm">
       <div class="gauge-label">
         <span>RESISTANCE (mΩ)</span>
-        <span class="edit-hint">EDIT</span>
+        <span class="edit-hint">TAP TO EDIT</span>
       </div>
       <div class="gauge-main">
-        <span class="gauge-val" id="dispMohm" style="color:#34D399;">8.65 mΩ</span>
-        <span class="gauge-sub" id="dispMho">116 MHO</span>
+        <span class="gauge-val" id="dispMohm">-- mΩ</span>
+        <span class="gauge-sub" id="dispMho">-- MHO</span>
       </div>
       <div class="meter-track meter-mohm">
-        <div class="meter-needle" id="needleMohm" style="left:42%;"></div>
+        <div class="meter-needle" id="needleMohm" style="left:50%;opacity:0;"></div>
       </div>
-      <div class="gauge-foot" id="footMohm">Green (&lt;10 mΩ) | Audit cutoff &gt;12</div>
-    </div>
+      <div class="gauge-foot" id="footMohm">&lt;10 Grn • 10-12 Org • &gt;12 Swap</div>
+    </button>
 
-    <!-- Card 3: Cranking Min -->
-    <div class="gauge-card" onclick="openEditModal()">
+    <button type="button" class="gauge-card" id="cardCrank" data-focus="inCrank">
       <div class="gauge-label">
         <span>CRANKING MIN</span>
-        <span class="edit-hint">EDIT</span>
+        <span class="edit-hint">TAP TO EDIT</span>
       </div>
       <div class="gauge-main">
-        <span class="gauge-val" id="dispCrank" style="color:#FBBF24;">7.27 V</span>
-        <span class="gauge-sub" id="dispCrankPct">51% • 900 CCA</span>
+        <span class="gauge-val" id="dispCrank">-- V</span>
+        <span class="gauge-sub" id="dispCrankPct">--</span>
       </div>
       <div class="meter-track meter-crank">
-        <div class="meter-needle" id="needleCrank" style="left:32%;"></div>
+        <div class="meter-needle" id="needleCrank" style="left:50%;opacity:0;"></div>
       </div>
-      <div class="gauge-foot" id="footCrank">Heavy crank sag (&lt;9.6V)</div>
-    </div>
+      <div class="gauge-foot" id="footCrank">Flags crank sag under 9.6V</div>
+    </button>
 
-    <!-- Card 4: Alternator -->
-    <div class="gauge-card" onclick="openEditModal()">
+    <button type="button" class="gauge-card" id="cardAlt" data-focus="inAlt">
       <div class="gauge-label">
         <span>ALTERNATOR</span>
-        <span class="edit-hint">EDIT</span>
+        <span class="edit-hint">TAP TO EDIT</span>
       </div>
       <div class="gauge-main">
-        <span class="gauge-val" id="dispAlt">14.22 V</span>
-        <span class="badge-pass" id="badgeAlt">PASS</span>
+        <span class="gauge-val" id="dispAlt">-- V</span>
+        <span class="badge-warn" id="badgeAlt">WAIT</span>
       </div>
       <div class="meter-track meter-alt">
-        <div class="meter-needle" id="needleAlt" style="left:55%;"></div>
+        <div class="meter-needle" id="needleAlt" style="left:50%;opacity:0;"></div>
       </div>
-      <div class="gauge-foot" id="footAlt">Normal (13.8–14.5V, NOCO OFF)</div>
-    </div>
+      <div class="gauge-foot" id="footAlt">Normal 13.8–14.5V (NOCO OFF)</div>
+    </button>
   </div>
 
-  <!-- Context Selector Pills -->
+  <!-- Field Context Selectors -->
   <div class="section-title">FIELD CONTEXT SELECTORS (NOT ON B2Q SCREEN)</div>
   <div class="selector-group">
-    <!-- Row 1: Chemistry + Case Check -->
-    <div class="selector-row selector-row-inline">
+    <div class="selector-split">
       <div>
-        <div class="row-label" style="margin-bottom:5px;">BATTERY TYPE</div>
+        <div class="row-label" style="margin-bottom:6px;">BATTERY TYPE</div>
         <div class="pill-wrap">
-          <button class="pill active" data-group="chem" data-val="AGM" onclick="setOpt('chem','AGM',this)">AGM</button>
-          <button class="pill" data-group="chem" data-val="FLOODED" onclick="setOpt('chem','FLOODED',this)">FLOODED</button>
+          <button type="button" class="pill active" data-group="chem" data-val="AGM">AGM</button>
+          <button type="button" class="pill" data-group="chem" data-val="FLOODED">FLOODED</button>
         </div>
       </div>
       <div>
-        <div class="row-label" style="margin-bottom:5px;">10-SEC CASE CHECK</div>
+        <div class="row-label" style="margin-bottom:6px;">10-SEC CASE CHECK</div>
         <div class="pill-wrap">
-          <button class="pill active" data-group="caseOk" data-val="OK" onclick="setOpt('caseOk','OK',this)">Case OK</button>
-          <button class="pill danger" data-group="caseOk" data-val="DAMAGED" onclick="setOpt('caseOk','DAMAGED',this)">Bulge / Leak</button>
+          <button type="button" class="pill active" data-group="caseOk" data-val="OK">Case OK</button>
+          <button type="button" class="pill danger" data-group="caseOk" data-val="DAMAGED">Bulge / Leak</button>
         </div>
       </div>
     </div>
 
-    <!-- Row 2: Warranty Age -->
     <div class="selector-row">
       <div class="row-label">WARRANTY AGE (FIRST GATE &amp; PHX 24-MO TIE-BREAKER)</div>
       <div class="pill-wrap">
-        <button class="pill" data-group="age" data-val="UNDER_24" onclick="setOpt('age','UNDER_24',this)">&lt; 24 Mos</button>
-        <button class="pill active" data-group="age" data-val="24_36" onclick="setOpt('age','24_36',this)">24–36 PHX</button>
-        <button class="pill" data-group="age" data-val="EXPIRED" onclick="setOpt('age','EXPIRED',this)">36+ / Non-AAA</button>
+        <button type="button" class="pill" data-group="age" data-val="UNDER_24">&lt; 24 Mos</button>
+        <button type="button" class="pill active" data-group="age" data-val="24_36">24–36 PHX</button>
+        <button type="button" class="pill" data-group="age" data-val="EXPIRED">36+ / Non-AAA</button>
       </div>
     </div>
 
-    <!-- Row 3: Drain / Post-Boost Check -->
     <div class="selector-row">
       <div class="row-label">DRAIN HISTORY / POST-BOOST RESULT</div>
       <div class="pill-wrap">
-        <button class="pill active" data-group="boost" data-val="INITIAL" onclick="setOpt('boost','INITIAL',this)">Initial Scan</button>
-        <button class="pill" data-group="boost" data-val="LIGHT_ON" onclick="setOpt('boost','LIGHT_ON',this)">Light / Door On</button>
-        <button class="pill danger" data-group="boost" data-val="SNAPPED_SHORT" onclick="setOpt('boost','SNAPPED_SHORT',this)">Snapped ~10.5/10.7V</button>
-        <button class="pill danger" data-group="boost" data-val="STAYED_LOW" onclick="setOpt('boost','STAYED_LOW',this)">&lt;11.5V Post-Boost</button>
-        <button class="pill" data-group="boost" data-val="RECOVERED" onclick="setOpt('boost','RECOVERED',this)">&gt;11.5V Post-Boost</button>
+        <button type="button" class="pill active" data-group="boost" data-val="INITIAL">Initial Scan</button>
+        <button type="button" class="pill" data-group="boost" data-val="LIGHT_ON">Light / Door On</button>
+        <button type="button" class="pill danger" data-group="boost" data-val="SNAPPED_SHORT">Snapped ~10.5/10.7V</button>
+        <button type="button" class="pill danger" data-group="boost" data-val="STAYED_LOW">&lt;11.5V Post-Boost</button>
+        <button type="button" class="pill" data-group="boost" data-val="RECOVERED">&gt;11.5V Post-Boost</button>
       </div>
     </div>
 
-    <!-- Row 4: Usage Pattern -->
-    <div class="selector-row selector-row-inline">
-      <span class="row-label">USAGE</span>
+    <div class="selector-row">
+      <div class="row-label">USAGE PATTERN</div>
       <div class="pill-wrap">
-        <button class="pill active" data-group="usage" data-val="NORMAL" onclick="setOpt('usage','NORMAL',this)">Normal</button>
-        <button class="pill" data-group="usage" data-val="PARKED_SHORT" onclick="setOpt('usage','PARKED_SHORT',this)">Parked / Short Trips</button>
+        <button type="button" class="pill active" data-group="usage" data-val="NORMAL">Normal Driving</button>
+        <button type="button" class="pill" data-group="usage" data-val="PARKED_SHORT">Parked / Short 5–10m Trips</button>
       </div>
     </div>
   </div>
 
-  <!-- Verdict Card -->
-  <div class="verdict-card status-amber" id="verdi
+  <!-- Real-Time Verdict Card -->
+  <div class="verdict-card status-slate" id="verdictCard">
+    <div class="verdict-header">
+      <div class="verdict-icon" id="verdictIcon">📋</div>
+      <div>
+        <div class="verdict-title" id="verdictTitle">READY FOR B2Q SCREEN OR MANUAL ENTRY</div>
+        <div class="verdict-subtitle" id="verdictSub">UPLOAD A PHOTO, TAP ANY CARD, OR TAP "DEMO"</div>
+      </div>
+    </div>
+
+    <div class="verdict-section">
+      <div class="verdict-sec-title">WHAT IS WRONG WITH THE BATTERY</div>
+      <ul class="verdict-list" id="diagnosisList"></ul>
+    </div>
+
+    <div class="verdict-section">
+      <div class="verdict-sec-title">ROADSIDE ACTION &amp; MEMBER SCRIPT GUARDRAILS</div>
+      <ul class="verdict-list" id="actionList"></ul>
+    </div>
+
+    <div class="alert-strip" id="alertStrip"></div>
+  </div>
+
+  <!-- Quick Field Reference Drawer -->
+  <details class="ref-drawer">
+    <summary>
+      <span>📋 B2Q + NOCO CLAMP ORDER &amp; MILLIOHM ZONES</span>
+      <span>▼</span>
+    </summary>
+    <div class="ref-body">
+      <p><strong>1. Battery Health Test:</strong> B2Q directly on <strong>bare lead posts</strong> (never steel bolts/clamps) with exact Flooded vs. AGM rating; NOCO hooked up <strong>OFF</strong> so it doesn't skew mΩ.</p>
+      <p><strong>2. Starting Engine:</strong> Turn NOCO <strong>ON</strong> only after B2Q prompts you to start.</p>
+      <p><strong>3. Alternator Test:</strong> Turn NOCO <strong>OFF</strong> right as the engine starts; turn brights + A/C blower high (Normal: 13.8–14.5V; Weak: &lt;13.2V; Overcharging: &gt;14.8V).</p>
+      <p><strong>Milliohm (mΩ) Guide (&gt;11.5V):</strong> BCI new baseline 3–10 mΩ • Consumer Guide: &lt;10.0 mΩ Green (Recharge), 10.0–15.0 mΩ Orange (Aging), &gt;15.0 mΩ Red (Dead) • <strong>Warranty Audit Cutoff: &gt;12.0 mΩ</strong>.</p>
+    </div>
+  </details>
+
+  <!-- Edit Numbers Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>Edit B2Q Readings</span>
+        <button type="button" class="icon-btn" id="btnCloseEdit">✕</button>
+      </div>
+      <div class="field-grid">
+        <div class="input-box">
+          <label for="inVolts">Resting Volts (V)</label>
+          <input type="number" inputmode="decimal" step="0.01" id="inVolts" placeholder="e.g. 11.90" />
+        </div>
+        <div class="input-box">
+          <label for="inMohm">Resistance (mΩ)</label>
+          <input type="number" inputmode="decimal" step="0.01" id="inMohm" placeholder="e.g. 8.65" />
+        </div>
+        <div class="input-box">
+          <label for="inMho">Conductance (MHO)</label>
+          <input type="number" inputmode="numeric" step="1" id="inMho" placeholder="auto if blank" />
+        </div>
+        <div class="input-box">
+          <label for="inCca">Rated CCA</label>
+          <input type="number" inputmode="numeric" step="5" id="inCca" placeholder="e.g. 900" />
+        </div>
+        <div class="input-box">
+          <label for="inCrank">Cranking Min (V)</label>
+          <input type="number" inputmode="decimal" step="0.01" id="inCrank" placeholder="e.g. 7.27" />
+        </div>
+        <div class="input-box">
+          <label for="inCrankPct">Cranking Health (%)</label>
+          <input type="number" inputmode="numeric" step="1" id="inCrankPct" placeholder="e.g. 51" />
+        </div>
+        <div class="input-box" style="grid-column: span 2;">
+          <label for="inAlt">Alternator Charging Volts (V)</label>
+          <input type="number" inputmode="decimal" step="0.01" id="inAlt" placeholder="e.g. 14.22" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnCancelEdit">Cancel</button>
+        <button type="button" class="btn-primary" id="btnSaveEdit">Apply Numbers</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>Photo Reader Settings</span>
+        <button type="button" class="icon-btn" id="btnCloseSettings">✕</button>
+      </div>
+      <p style="font-size:0.78rem;color:#94A3B8;margin-top:0;line-height:1.45;">
+        <strong>Built-in OCR (Default):</strong> Free, zero-setup, automatically crops and boosts contrast on B2Q photos.<br/><br/>
+        <strong>Optional Gemini Vision Key:</strong> For glare-heavy nighttime photos of another phone screen, paste a free Google AI Studio key below (stored only in your phone's local browser storage).
+      </p>
+      <div class="input-box" style="margin-bottom:14px;">
+        <label for="inApiKey">Optional Gemini API Key</label>
+        <input type="password" id="inApiKey" placeholder="AIzaSy..." autocomplete="off" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnClearKey">Clear Key</button>
+        <button type="button" class="btn-primary" id="btnSaveKey">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    function showError(msg) {
+      var bar = document.getElementById('errorBar');
+      if (bar) {
+        bar.textContent = 'App notice: ' + msg;
+        bar.style.display = 'block';
+      }
+    }
+
+    window.addEventListener('error', function (e) {
+      showError(e.message || 'Script error');
+    });
+
+    var EMPTY_STATE = {
+      volts: null,
+      mohm: null,
+      mho: null,
+      cca: null,
+      crank: null,
+      crankPct: null,
+      alt: null,
+      chem: 'AGM',
+      caseOk: 'OK',
+      age: '24_36',
+      boost: 'INITIAL',
+      usage: 'NORMAL'
+    };
+
+    var DEMO_STATE = {
+      volts: 11.90,
+      mohm: 8.65,
+      mho: 116,
+      cca: 900,
+      crank: 7.27,
+      crankPct: 51,
+      alt: 14.22,
+      chem: 'AGM',
+      caseOk: 'OK',
+      age: '24_36',
+      boost: 'INITIAL',
+      usage: 'NORMAL'
+    };
+
+    var state = Object.assign({}, DEMO_STATE);
+    var tesseractLoaded = false;
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function isNum(x) {
+      return typeof x === 'number' && !isNaN(x) && isFinite(x);
+    }
+
+    function flashCards(ids) {
+      ids.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+        setTimeout(function () { el.classList.remove('flash'); }, 1400);
+      });
+    }
+
+    function syncPills() {
+      ['chem', 'caseOk', 'age', 'boost', 'usage'].forEach(function (group) {
+        var nodes = document.querySelectorAll('.pill[data-group="' + group + '"]');
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].classList.toggle('active', nodes[i].getAttribute('data-val') === state[group]);
+        }
+      });
+    }
+
+    function estimateSoc(v, chem) {
+      var full = chem === 'AGM' ? 12.85 : 12.65;
+      var empty = chem === 'AGM' ? 11.80 : 11.75;
+      return Math.round(clamp(((v - empty) / (full - empty)) * 100, 0, 100));
+    }
+
+    function evaluate() {
+      var volts = state.volts;
+      var mohm = state.mohm;
+      var mho = state.mho;
+      var cca = state.cca;
+      var crank = state.crank;
+      var crankPct = state.crankPct;
+      var alt = state.alt;
+      var chem = state.chem;
+      var caseOk = state.caseOk;
+      var age = state.age;
+      var boost = state.boost;
+      var usage = state.usage;
+
+      var shortLow = chem === 'AGM' ? 10.55 : 10.35;
+      var shortHigh = chem === 'AGM' ? 10.80 : 10.65;
+      var fullRest = chem === 'AGM' ? '12.8V–12.9V' : '12.6V';
+
+      // Gauge 1: Resting Volts
+      var dispVolts = document.getElementById('dispVolts');
+      var needleVolts = document.getElementById('needleVolts');
+      if (isNum(volts)) {
+        dispVolts.textContent = volts.toFixed(2) + ' V';
+        dispVolts.style.color = volts < 11.5 ? '#F87171' : (volts < 12.4 ? '#FBBF24' : '#34D399');
+        document.getElementById('dispSoc').textContent = '~' + estimateSoc(volts, chem) + '% (' + chem + ')';
+        needleVolts.style.opacity = '1';
+        needleVolts.style.left = clamp(((volts - 10.0) / 3.0) * 100, 4, 96) + '%';
+        document.getElementById('footVolts').textContent =
+          volts < 11.5 ? 'Below 11.5V acceptance floor' : ('Full ' + chem + ' rest: ' + fullRest);
+      } else {
+        dispVolts.textContent = '-- V';
+        dispVolts.style.color = '#94A3B8';
+        document.getElementById('dispSoc').textContent = chem;
+        needleVolts.style.opacity = '0';
+        document.getElementById('footVolts').textContent = 'Scan photo or tap to enter';
+      }
+
+      // Gauge 2: Resistance
+      var dispMohm = document.getElementById('dispMohm');
+      var needleMohm = document.getElementById('needleMohm');
+      if (isNum(mohm)) {
+        dispMohm.textContent = mohm.toFixed(2) + ' mΩ';
+        dispMohm.style.color = mohm > 12.0 ? '#F87171' : (mohm >= 10.0 ? '#FBBF24' : '#34D399');
+        var calcMho = isNum(mho) ? Math.round(mho) : Math.round(1000 / Math.max(mohm, 0.5));
+        document.getElementById('dispMho').textContent = calcMho + ' MHO';
+        needleMohm.style.opacity = '1';
+        needleMohm.style.left = clamp(((mohm - 2.0) / 16.0) * 100, 4, 96) + '%';
+        document.getElementById('footMohm').textContent =
+          mohm > 15.0 ? 'Red Zone (>15 mΩ): Dead battery' :
+          mohm > 12.0 ? 'Over 12.0 mΩ warranty swap cutoff' :
+          mohm >= 10.0 ? 'Orange Zone (10–12 mΩ): Aging/weak' :
+          'Green Zone (<10 mΩ): Serviceable';
+      } else {
+        dispMohm.textContent = '-- mΩ';
+        dispMohm.style.color = '#94A3B8';
+        document.getElementById('dispMho').textContent = '-- MHO';
+        needleMohm.style.opacity = '0';
+        document.getElementById('footMohm').textContent = 'Tap > on B2Q for mΩ, or tap card';
+      }
+
+      // Gauge 3: Cranking Min
+      var dispCrank = document.getElementById('dispCrank');
+      var needleCrank = document.getElementById('needleCrank');
+      if (isNum(crank) && crank > 0) {
+        dispCrank.textContent = crank.toFixed(2) + ' V';
+        dispCrank.style.color = crank < 8.5 ? '#F87171' : (crank < 9.6 ? '#FBBF24' : '#34D399');
+        document.getElementById('dispCrankPct').textContent =
+          (isNum(crankPct) ? crankPct + '%' : '--%') + (isNum(cca) ? ' • ' + cca + ' CCA' : '');
+        needleCrank.style.opacity = '1';
+        needleCrank.style.left = clamp(((crank - 6.0) / 5.0) * 100, 4, 96) + '%';
+        document.getElementById('footCrank').textContent =
+          crank < 9.6 ? 'Heavy crank voltage sag (<9.6V)' : 'Normal cranking voltage';
+      } else {
+        dispCrank.textContent = '-- V';
+        dispCrank.style.color = '#94A3B8';
+        document.getElementById('dispCrankPct').textContent = isNum(cca) ? (cca + ' CCA') : '--';
+        needleCrank.style.opacity = '0';
+        document.getElementById('footCrank').textContent = 'Flags crank sag under 9.6V';
+      }
+
+      // Gauge 4: Alternator
+      var dispAlt = document.getElementById('dispAlt');
+      var badgeAlt = document.getElementById('badgeAlt');
+      var needleAlt = document.getElementById('needleAlt');
+      if (isNum(alt) && alt > 0) {
+        dispAlt.textContent = alt.toFixed(2) + ' V';
+        needleAlt.style.opacity = '1';
+        needleAlt.style.left = clamp(((alt - 12.0) / 3.5) * 100, 4, 96) + '%';
+        if (alt < 13.2) {
+          badgeAlt.className = 'badge-fail';
+          badgeAlt.textContent = 'WEAK';
+          document.getElementById('footAlt').textContent = 'Undercharging (<13.2V) — check alt';
+        } else if (alt > 14.8) {
+          badgeAlt.className = 'badge-fail';
+          badgeAlt.textContent = 'HIGH';
+          document.getElementById('footAlt').textContent = 'Overcharging (>14.8V) — regulator';
+        } else {
+          badgeAlt.className = 'badge-pass';
+          badgeAlt.textContent = 'PASS';
+          document.getElementById('footAlt').textContent = 'Normal (13.8–14.5V, NOCO OFF)';
+        }
+      } else {
+        dispAlt.textContent = '-- V';
+        badgeAlt.className = 'badge-warn';
+        badgeAlt.textContent = 'WAIT';
+        needleAlt.style.opacity = '0';
+        document.getElementById('footAlt').textContent = 'Normal 13.8–14.5V (NOCO OFF)';
+      }
+
+      // Decision Tree
+      var statusClass = 'status-slate';
+      var icon = '📋';
+      var title = '';
+      var sub = '';
+      var diag = [];
+      var act = [];
+
+      // Gate 0: Physical Look-Over (Step 7)
+      if (caseOk === 'DAMAGED') {
+        statusClass = 'status-purple';
+        icon = '🚫';
+        title = 'WARRANTY EXCLUDED — PHYSICAL / USE DAMAGE';
+        sub = 'STEP 7 LOOK-OVER • NOT COVERED BY CLUB ASSIST';
+        diag.push('Bulging sides, cracked case, acid leak, melted posts, or non-automotive use is excluded from warranty.');
+        if (isNum(volts) || isNum(mohm)) {
+          diag.push('Captured reading: ' + (isNum(volts) ? volts.toFixed(2) + 'V' : 'no V') + ' / ' + (isNum(mohm) ? mohm.toFixed(2) + ' mΩ' : 'no mΩ') + ' (' + chem + ').');
+        }
+        act.push('Do NOT process a warranty swap (automatic chargeback). Never jumpstart a bulging or leaking battery.');
+        act.push('Offer a retail AAA battery replacement (counts as a used service entitlement).');
+      }
+      // Gate 1: 36-Month Warranty Check (First Gate)
+      else if (age === 'EXPIRED') {
+        statusClass = 'status-blue';
+        icon = '🔵';
+        title = 'OUT OF WARRANTY (36+ MOS / NON-AAA)';
+        sub = 'FIRST GATE • NO CHARGEBACK RISK • NO COR TOW NEEDED';
+        if (isNum(mohm) && mohm > 15.0) {
+          diag.push('Red Zone dead battery (' + mohm.toFixed(2) + ' mΩ > 15.0 mΩ) — internal plates worn out.');
+        } else if (isNum(mohm) && mohm >= 10.0) {
+          diag.push('Orange Zone aging battery (' + mohm.toFixed(2) + ' mΩ) — losing cranking reserve.');
+        } else if (isNum(volts)) {
+          diag.push('Discharged out-of-warranty ' + chem + ' battery (' + volts.toFixed(2) + 'V' + (isNum(mohm) ? ', ' + mohm.toFixed(2) + ' mΩ' : '') + ').');
+        } else {
+          diag.push('Battery is over 36 months old or non-AAA—warranty audit rules do not apply.');
+        }
+        act.push('Offer new AAA battery sale on scene (remind member that purchasing a battery now counts as a used service entitlement).');
+        act.push('If member declines purchase, jumpstart and advise a 30–45 minute drive cycle. No COR tow needed.');
+      }
+      // Hard Fail #2: Verified Shorted Cell (can be tapped even without re-scanning mOhm)
+      else if (boost === 'SNAPPED_SHORT') {
+        statusClass = 'status-red';
+        icon = '🔴';
+        title = 'REPLACE ON SCENE — DEAD SHORTED CELL';
+        sub = '2ND REPLACE RULE • AUDIT-SAFE CELL DEFECT';
+        diag.push('Voltage snapped back to ' + (isNum(volts) ? volts.toFixed(2) + 'V ' : '') + '(' + chem + ' 5-cell floor ~' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V) after 15s headlight flash and 60s unhooked rest.');
+        diag.push('Catches what mΩ misses: a shorted cell often reads low resistance (' + (isNum(mohm) ? mohm.toFixed(2) + ' mΩ' : 'low mΩ') + ') so B2Q prints "Charge & Retest," but 1 of 6 cells is dead.');
+        act.push('Proceed with warranty replacement on scene — will fail Club Assist bench test.');
+        act.push('Log exact bare-post resting voltage and 60-second snap-back reading in call notes.');
+      }
+      // Hard Fail #3: Failed Charge Acceptance after 3-Min Boost
+      else if (boost === 'STAYED_LOW') {
+        statusClass = 'status-red';
+        icon = '🔴';
+        title = 'REPLACE ON SCENE — FAILED CHARGE ACCEPTANCE';
+        sub = '3RD REPLACE RULE • WON\'T CLIMB PAST 11.5V';
+        diag.push('Battery stayed under 11.5V' + (isNum(volts) ? ' (' + volts.toFixed(2) + 'V)' : '') + ' even after a 3-minute NOCO boost and 15-second headlight surface-charge clear.');
+        diag.push('Proves this ' + chem + ' battery will not accept a shop recharge (full ' + chem + ' rest is ' + fullRest + ').');
+        act.push('Proceed with warranty replacement on scene — chargeback-safe.');
+        act.push('Document post-boost / post-headlight-clear voltage in call notes.');
+      }
+      // Missing Core Electrical Inputs
+      else if (!isNum(volts) && !isNum(mohm)) {
+        statusClass = 'status-slate';
+        icon = '📋';
+        title = 'ENTER OR SCAN B2Q READINGS';
+        sub = 'WAITING FOR VOLTAGE & INTERNAL RESISTANCE (mΩ)';
+        diag.push('Tap "SNAP / UPLOAD B2Q SCREEN" above, tap any of the 4 cards to enter numbers manually, or tap "Demo" to load a sample reading.');
+        act.push('Tip: On B2QScan, tap the yellow "Charge and retest >" arrow to display the Internal Resistance (mOhm) detail screen.');
+      }
+      // Hard Fail #1: Over 12.0 mOhm above 11.5V
+      else if (isNum(mohm) && mohm > 12.0 && (!isNum(volts) || volts >= 11.5)) {
+        statusClass = 'status-red';
+        icon = '🔴';
+        title = 'REPLACE ON SCENE — HIGH RESISTANCE (>12 mΩ)';
+        sub = '1ST REPLACE RULE • AUDIT-SAFE DEFECT VERIFIED';
+        diag.push('Internal resistance is ' + mohm.toFixed(2) + ' mΩ' + (isNum(volts) ? ' at ' + volts.toFixed(2) + 'V (>11.5V)' : '') + ' — exceeds the 12.0 mΩ warranty cutoff' + (mohm > 15.0 ? ' and sits in the >15.0 mΩ Red Dead Zone.' : '.'));
+        diag.push('Proves permanent internal plate failure rather than simple discharge (AGM runs even lower mΩ normally) — will fail supplier bench testing.');
+        act.push('Proceed with warranty replacement on scene (chargeback-safe).');
+        act.push('Keep B2Q inputs 100% clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile) and note ' + mohm.toFixed(2) + ' mΩ.');
+      }
+      // Prompt: Resting in 5-cell shorted window on Initial Scan
+      else if (isNum(volts) && boost === 'INITIAL' && volts >= shortLow && volts <= shortHigh) {
+        statusClass = 'status-amber';
+        icon = '⚡';
+        title = 'SUSPECTED SHORTED CELL — RUN 60-SEC CHECK';
+        sub = '2ND REPLACE VERIFICATION REQUIRED';
+        diag.push('Resting at ' + volts.toFixed(2) + 'V sits directly in the ' + chem + ' 5-cell shorted window (' + shortLow.toFixed(2) + '–' + shortHigh.toFixed(2) + 'V)' + (isNum(mohm) ? ' with ' + mohm.toFixed(2) + ' mΩ.' : '.'));
+        diag.push('Confirm whether this is a dead shorted cell or temporary surface voltage before deciding.');
+        act.push('Shut engine OFF → flash headlights 15 sec (then OFF) → unhook B2Q for 60 sec → re-clamp.');
+        act.push('If voltage snaps back to ~10.4–10.6V (Flooded) or ~10.6–10.75V (AGM), tap "Snapped ~10.5/10.7V" above and replace on scene.');
+      }
+      // Prompt: Under 11.5V on Initial Scan -> Run 3-Min Boost Rule
+      else if (isNum(volts) && volts < 11.5 && boost !== 'RECOVERED') {
+        statusClass = 'status-amber';
+        icon = '⚡';
+        title = 'UNDER 11.5V — RUN 3-MIN BOOST & CLEAR FIRST';
+        sub = '3RD REPLACE SCREEN • SEPARATE DEAD VS. DRAINED';
+        diag.push('Battery arrived deeply discharged at ' + volts.toFixed(2) + 'V (<11.5V). Low state of charge can inflate internal resistance' + (isNum(mohm) ? ' (currently ' + mohm.toFixed(2) + ' mΩ).' : '.'));
+        act.push('Run a 3-minute NOCO boost → unhook NOCO → turn headlights ON 15 sec (then OFF) to clear surface voltage → re-test B2Q.');
+        act.push('Tap "<11.5V Post-Boost" (Replace on Scene) or ">11.5V Post-Boost" (Serviceable) above once re-tested.');
+      }
+      // Summary screen only (voltage loaded, mOhm missing)
+      else if (!isNum(mohm)) {
+        statusClass = 'status-amber';
+        icon = '🔍';
+        title = 'NEED INTERNAL RESISTANCE (mΩ) TO FINISH';
+        sub = 'SUMMARY SCREEN READ • TAP ">" ARROW ON B2QSCAN';
+        diag.push('Resting voltage is ' + volts.toFixed(2) + 'V (' + chem + '), which is above the 11.5V floor and above the shorted-cell window.');
+        diag.push('B2QScan hides milliohms (mΩ) on the summary page—without mΩ you cannot check the >12.0 mΩ high-resistance rule.');
+        act.push('Tap the yellow "Charge and retest >" bar on B2QScan to open the Detail Screen, then snap that screen OR tap the Resistance card above to type mΩ.');
+      }
+      // Orange Zone Serviceable (10.0 to 12.0 mOhm)
+      else if (mohm >= 10.0 && mohm <= 12.0) {
+        statusClass = 'status-amber';
+        icon = '🟠';
+        title = 'TRUE "CHARGE & RETEST" — AGING (10–12 mΩ)';
+        sub = 'DO NOT WARRANTY-SWAP ON SCENE • AUDIT RISK IF SWAPPED';
+        diag.push('Discharged ' + chem + ' (' + volts.toFixed(2) + 'V) in the Orange Zone (' + mohm.toFixed(2) + ' mΩ) — aging/sulfation is slowing power, but stays below the 12.0 mΩ warranty cutoff.');
+        diag.push('Clears all 3 hard-fail triggers (<12.0 mΩ, above shorted-cell floor, >11.5V). Swapping on scene risks an Exclusion (a) chargeback.');
+        if (usage === 'PARKED_SHORT') {
+          diag.push('Long-term parking or short 5–10 minute drives prevented full recharging.');
+        }
+        act.push('Offer jumpstart + 30–45 min drive cycle OR recharge & retest at a repair facility of the member\'s choice (do NOT promise free COR charging).');
+        act.push('Entitlement Heads-Up: Remind member calling back for a retest/swap uses a 2nd entitlement (and buying a battery counts as a used entitlement).');
+        if (age === '24_36') {
+          act.push('PHX 24-Mo Tie-Breaker: 2+ Phoenix summers weaken reserve capacity — poor COR tow candidate; warn member battery is getting weak.');
+        } else {
+          act.push('Under 24 Mos: Young enough to warrant a full 4-hour shop charge if member chooses a repair facility.');
+        }
+      }
+      // Green Zone Serviceable (< 10.0 mOhm)
+      else {
+        statusClass = 'status-green';
+        icon = '🟢';
+        title = 'HEALTHY DRAINED BATTERY — JUMPSTART & DRIVE';
+        sub = 'SCREENED OUT FROM SWAP & COR TOW • EXCLUSION (A)';
+        diag.push('Discharged ' + chem + ' (' + volts.toFixed(2) + 'V) in the Green Zone (' + mohm.toFixed(2) + ' mΩ < 10.0 mΩ BCI baseline)' + (mohm >= 8.0 ? ' — moderate discharge sulfation, still serviceable.' : ' — healthy internal plates.'));
+        diag.push('Clears all 3 hard-fail triggers (<12.0 mΩ, above shorted-cell floor, >11.5V). Swapping on scene risks a Club Assist chargeback.');
+        if (boost === 'LIGHT_ON') {
+          diag.push('Confirmed one-time drain (light/door left on) — alternator should restore charge cleanly.');
+        } else if (usage === 'PARKED_SHORT') {
+          diag.push('Extended sitting or short 5–10 min trips drained the battery without permanent plate failure.');
+        }
+        act.push('Best Option: Jumpstart + 30–45 minute drive cycle to recharge via alternator without stranding the vehicle at a shop.');
+        act.push('Script Guardrails: If member wants a shop charge, direct to a repair facility of their choice (never promise free COR charging). Mention callback/purchase entitlement impact.');
+        if (age === '24_36') {
+          act.push('PHX 24-Mo Note: Give an honest heads-up that 2+ Phoenix summers reduce reserve capacity even after recharging.');
+        }
+      }
+
+      var card = document.getElementById('verdictCard');
+      card.className = 'verdict-card ' + statusClass;
+      document.getElementById('verdictIcon').textContent = icon;
+      document.getElementById('verdictTitle').textContent = title;
+      document.getElementById('verdictSub').textContent = sub;
+
+      document.getElementById('diagnosisList').innerHTML = diag.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+      document.getElementById('actionList').innerHTML = act.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+
+      // Secondary Telemetry Alerts
+      var alerts = [];
+      if (isNum(crank) && crank > 0 && crank < 9.6) {
+        alerts.push('⚡ Heavy Crank Sag: ' + crank.toFixed(2) + 'V' + (isNum(crankPct) ? ' (' + crankPct + '%)' : ''));
+      }
+      if (isNum(alt) && alt > 0) {
+        if (alt < 13.2) alerts.push('⚠️ Weak Alternator: ' + alt.toFixed(2) + 'V (<13.2V)');
+        else if (alt > 14.8) alerts.push('⚠️ Overcharging: ' + alt.toFixed(2) + 'V (>14.8V)');
+        else alerts.push('✅ Alternator OK: ' + alt.toFixed(2) + 'V');
+      }
+      document.getElementById('alertStrip').innerHTML = alerts.map(function (a) {
+        return '<span class="mini-alert">' + a + '</span>';
+      }).join('');
+    }
+
+    // Bind Pill Selectors cleanly
+    function bindPills() {
+      var pills = document.querySelectorAll('.pill[data-group]');
+      for (var i = 0; i < pills.length; i++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var grp = btn.getAttribute('data-group');
+            var val = btn.getAttribute('data-val');
+            state[grp] = val;
+            syncPills();
+            evaluate();
+          });
+        })(pills[i]);
+      }
+    }
+
+    // Edit Modal
+    function openEditModal(focusId) {
+      document.getElementById('inVolts').value = isNum(state.volts) ? state.volts : '';
+      document.getElementById('inMohm').value = isNum(state.mohm) ? state.mohm : '';
+      document.getElementById('inMho').value = isNum(state.mho) ? state.mho : '';
+      document.getElementById('inCca').value = isNum(state.cca) ? state.cca : '';
+      document.getElementById('inCrank').value = isNum(state.crank) ? state.crank : '';
+      document.getElementById('inCrankPct').value = isNum(state.crankPct) ? state.crankPct : '';
+      document.getElementById('inAlt').value = isNum(state.alt) ? state.alt : '';
+      document.getElementById('editModal').classList.add('open');
+      if (focusId) {
+        setTimeout(function () {
+          var el = document.getElementById(focusId);
+          if (el) { el.focus(); el.select(); }
+        }, 80);
+      }
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    function parseNullableFloat(id) {
+      var raw = document.getElementById(id).value.trim();
+      if (!raw) return null;
+      var num = parseFloat(raw);
+      return isNaN(num) ? null : num;
+    }
+
+    function saveEditModal() {
+      state.volts = parseNullableFloat('inVolts');
+      state.mohm = parseNullableFloat('inMohm');
+      var mhoVal = parseNullableFloat('inMho');
+      state.mho = isNum(mhoVal) ? Math.round(mhoVal) : (isNum(state.mohm) ? Math.round(1000 / Math.max(state.mohm, 0.5)) : null);
+      var ccaVal = parseNullableFloat('inCca');
+      state.cca = isNum(ccaVal) ? Math.round(ccaVal) : null;
+      state.crank = parseNullableFloat('inCrank');
+      var cpVal = parseNullableFloat('inCrankPct');
+      state.crankPct = isNum(cpVal) ? Math.round(cpVal) : null;
+      state.alt = parseNullableFloat('inAlt');
+      closeEditModal();
+      evaluate();
+    }
+
+    // Settings Modal
+    function openSettings() {
+      try {
+        document.getElementById('inApiKey').value = localStorage.getItem('b2q_gemini_key') || '';
+      } catch (e) {}
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      var k = document.getElementById('inApiKey').value.trim();
+      try {
+        if (k) localStorage.setItem('b2q_gemini_key', k);
+        else localStorage.removeItem('b2q_gemini_key');
+      } catch (e) {}
+      closeSettings();
+    }
+
+    function clearApiKey() {
+      try { localStorage.removeItem('b2q_gemini_key'); } catch (e) {}
+      document.getElementById('inApiKey').value = '';
+      closeSettings();
+    }
+
+    // Image Preprocessing on Canvas: auto-crop bright phone screen + resize + contrast boost
+    function preprocessImage(file, forOcr) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Could not read photo file')); };
+        reader.onload = function () {
+          var img = new Image();
+          img.onerror = function () { reject(new Error('Could not decode image')); };
+          img.onload = function () {
+            var maxDim = forOcr ? 1400 : 1200;
+            var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            var w = Math.max(1, Math.round(img.width * scale));
+            var h = Math.max(1, Math.round(img.height * scale));
+
+            var c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            var ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            if (!forOcr) {
+              resolve({ dataUrl: c.toDataURL('image/jpeg', 0.85), thumbUrl: c.toDataURL('image/jpeg', 0.6) });
+              return;
+            }
+
+            // Detect bright screen bounding box to crop out dark black photo borders
+            var imgData = ctx.getImageData(0, 0, w, h);
+            var d = imgData.data;
+            var minX = w, minY = h, maxX = 0, maxY = 0;
+            var brightCount = 0;
+            var step = 4;
+            for (var y = 0; y < h; y += step) {
+              for (var x = 0; x < w; x += step) {
+                var idx = (y * w + x) * 4;
+                var lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+                if (lum > 75) {
+                  brightCount++;
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+
+            var cropX = 0, cropY = 0, cropW = w, cropH = h;
+            if (brightCount > 100 && (maxX - minX) > w * 0.25 && (maxY - minY) > h * 0.25) {
+              var padX = Math.round((maxX - minX) * 0.03);
+              var padY = Math.round((maxY - minY) * 0.03);
+              cropX = Math.max(0, minX - padX);
+              cropY = Math.max(0, minY - padY);
+              cropW = Math.min(w - cropX, (maxX - minX) + padX * 2);
+              cropH = Math.min(h - cropY, (maxY - minY) + padY * 2);
+            }
+
+            // Upscale cropped screen to comfortable OCR width & enhance grayscale contrast
+            var targetW = Math.min(1400, Math.max(900, cropW));
+            var targetH = Math.round(cropH * (targetW / cropW));
+            var c2 = document.createElement('canvas');
+            c2.width = targetW;
+            c2.height = targetH;
+            var ctx2 = c2.getContext('2d');
+            ctx2.drawImage(c, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
+
+            var d2 = ctx2.getImageData(0, 0, targetW, targetH);
+            var px = d2.data;
+            for (var i = 0; i < px.length; i += 4) {
+              var g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              // Gentle contrast stretch centered at mid-grey so faint labels sharpen
+              var stretched = clamp((g - 128) * 1.45 + 128, 0, 255);
+              px[i] = px[i + 1] = px[i + 2] = stretched;
+            }
+            ctx2.putImageData(d2, 0, 0);
+
+            resolve({
+              dataUrl: c2.toDataURL('image/png'),
+              thumbUrl: c.toDataURL('image/jpeg', 0.6)
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Lazy-load Tesseract only when needed (keeps app instant & 100% offline-safe)
+    function ensureTesseract() {
+      return new Promise(function (resolve, reject) {
+        if (window.Tesseract) {
+          tesseractLoaded = true;
+          resolve(window.Tesseract);
+          return;
+        }
+        var script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.onload = function () {
+          tesseractLoaded = true;
+          resolve(window.Tesseract);
+        };
+        script.onerror = function () {
+          reject(new Error('Could not load OCR engine (check internet connection)'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    function setOcrProgress(pct, title, sub) {
+      var wrap = document.getElementById('progressWrap');
+      var fill = document.getElementById('progressFill');
+      if (pct >= 0) {
+        wrap.classList.add('active');
+        fill.style.width = clamp(pct, 0, 100) + '%';
+      } else {
+        wrap.classList.remove('active');
+      }
+      if (title) document.getElementById('ocrStatusTitle').textContent = title;
+      if (sub !== undefined) document.getElementById('ocrStatusSub').textContent = sub;
+    }
+
+    // Smart B2QScan Parser (supports both Detail Screen and Summary Screen + Y-row matching)
+    function extractFromTesseractResult(data) {
+      var rawText = (data && data.text) ? data.text : '';
+      var lines = rawText.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      var joined = lines.join('\n');
+
+      var found = {};
+
+      // Helper: build horizontal row strings using word Y coordinates (beats column-scrambled OCR!)
+      var rowStrings = [];
+      if (data && Array.isArray(data.words) && data.words.length) {
+        var sorted = data.words.slice().filter(function (w) {
+          return w && w.text && w.text.trim() && w.bbox;
+        });
+        sorted.sort(function (a, b) {
+          var ay = (a.bbox.y0 + a.bbox.y1) / 2;
+          var by = (b.bbox.y0 + b.bbox.y1) / 2;
+          return ay - by;
+        });
+
+        var rows = [];
+        for (var i = 0; i < sorted.length; i++) {
+          var w = sorted[i];
+          var wy = (w.bbox.y0 + w.bbox.y1) / 2;
+          var wh = Math.max(12, w.bbox.y1 - w.bbox.y0);
+          var placed = false;
+          for (var r = rows.length - 1; r >= 0; r--) {
+            if (Math.abs(wy - rows[r].y) <= Math.max(wh * 0.85, rows[r].h * 0.85)) {
+              rows[r].words.push(w);
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            rows.push({ y: wy, h: wh, words: [w] });
+          }
+        }
+
+        rowStrings = rows.map(function (r) {
+          r.words.sort(function (a, b) { return a.bbox.x0 - b.bbox.x0; });
+          return r.words.map(function (w) { return w.text.trim(); }).join(' ');
+        });
+      }
+
+      var searchRows = rowStrings.length ? rowStrings : lines;
+
+      function firstDecimal(str, min, max) {
+        var matches = str.match(/\d{1,2}[.,]\d{1,2}/g);
+        if (!matches) return null;
+        for (var k = 0; k < matches.length; k++) {
+          var val = parseFloat(matches[k].replace(',', '.'));
+          if (!isNaN(val) && val >= min && val <= max) return val;
+        }
+        return null;
+      }
+
+      function firstInt(str, min, max) {
+        var matches = str.match(/\b\d{2,4}\b/g);
+        if (!matches) return null;
+        for (var k = 0; k < matches.length; k++) {
+          var val = parseInt(matches[k], 10);
+          if (!isNaN(val) && val >= min && val <= max) return val;
+        }
+        return null;
+      }
+
+      for (var rIdx = 0; rIdx < searchRows.length; rIdx++) {
+        var row = searchRows[rIdx];
+        var low = row.toLowerCase();
+
+        // Charging / Alternator Voltage (check before generic "voltage")
+        if ((low.indexOf('charging') !== -1 || low.indexOf('alternator') !== -1) && !isNum(found.alt)) {
+          var av = firstDecimal(row, 11.0, 17.5);
+          if (isNum(av)) found.alt = av;
+        }
+        // Cranking Voltage (check before generic "voltage")
+        else if (low.indexOf('cranking') !== -1) {
+          var cv = firstDecimal(row, 4.0, 12.5);
+          if (isNum(cv) && !isNum(found.crank)) found.crank = cv;
+          var pctM = row.match(/(\d{1,3})\s*%/);
+          if (pctM && !isNum(found.crankPct)) {
+            var p = parseInt(pctM[1], 10);
+            if (p >= 0 && p <= 100) found.crankPct = p;
+          }
+        }
+        // Resting Voltage / State of Charge row
+        else if ((low.indexOf('voltage') !== -1 || low.indexOf('state of charge') !== -1) && !isNum(found.volts)) {
+          var rv = firstDecimal(row, 5.0, 14.5);
+          if (isNum(rv)) found.volts = rv;
+        }
+
+        // Internal Resistance (mOhm / m0hm / mQhm / mΩ)
+        if ((low.indexOf('resistance') !== -1 || /m[o0qΩ]hm/i.test(row)) && !isNum(found.mohm)) {
+          var rm = firstDecimal(row, 1.0, 99.0);
+          if (isNum(rm)) found.mohm = rm;
+        }
+
+        // Conductance (MHO)
+        if ((low.indexOf('conductance') !== -1 || /\bmh[o0]\b/i.test(row)) && !isNum(found.mho)) {
+          var mh = firstInt(row, 15, 2500);
+          if (isNum(mh)) found.mho = mh;
+        }
+
+        // Rated CCA
+        if ((low.indexOf('rating') !== -1 || /\bcca\b/i.test(row)) && !isNum(found.cca)) {
+          var cc = firstInt(row, 200, 1600);
+          if (isNum(cc)) found.cca = cc;
+        }
+
+        // Standalone percentage bar (e.g. "51%" on Detail Screen cranking bar)
+        if (!isNum(found.crankPct) && low.indexOf('charge') === -1) {
+          var sp = row.match(/\b(\d{1,3})\s*%/);
+          if (sp) {
+            var pv = parseInt(sp[1], 10);
+            if (pv >= 1 && pv <= 100) found.crankPct = pv;
+          }
+        }
+
+        // Chemistry detection
+        if (/\bagm\b/i.test(row)) found.chem = 'AGM';
+        else if (/\b(flooded|sli|regular|wet)\b/i.test(row)) found.chem = 'FLOODED';
+      }
+
+      // Secondary full-text regex fallbacks in case a unit appeared without the label
+      if (!isNum(found.mohm)) {
+        var r2 = joined.match(/(\d{1,2}[.,]\d{1,2})\s*m[o0qΩ]hm/i);
+        if (r2) found.mohm = parseFloat(r2[1].replace(',', '.'));
+      }
+      if (!isNum(found.mho)) {
+        var m2 = joined.match(/(\d{2,4})\s*mh[o0]/i);
+        if (m2) found.mho = parseInt(m2[1], 10);
+      }
+      if (!isNum(found.cca)) {
+        var c2 = joined.match(/(\d{3,4})\s*cca/i);
+        if (c2) found.cca = parseInt(c2[1], 10);
+      }
+
+      return { found: found, raw: searchRows.join('\n') || rawText };
+    }
+
+    async function parseWithGeminiVision(dataUrl, apiKey) {
+      var base64 = dataUrl.split(',')[1];
+      var prompt = 'Extract the automotive battery test readings from this B2QScan screen photo. Return ONLY valid JSON with keys: {"volts": number|null, "mohm": number|null, "mho": number|null, "cca": number|null, "crank": number|null, "crankPct": number|null, "alt": number|null, "chem": "AGM"|"FLOODED"|null}. Use null for any field not visible on the screen.';
+
+      var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error('Gemini API HTTP ' + res.status);
+      }
+      var json = await res.json();
+      var txt = (json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text) || '{}';
+      return { found: JSON.parse(txt), raw: txt };
+    }
+
+    async function handlePhotoUpload(evt) {
+      var file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+
+      var banner = document.getElementById('ocrBanner');
+      var thumb = document.getElementById('ocrThumb');
+      var rawToggle = document.getElementById('ocrRawToggle');
+      var rawBox = document.getElementById('ocrRawBox');
+
+      banner.classList.add('active');
+      rawToggle.style.display = 'none';
+      rawBox.style.display = 'none';
+      setOcrProgress(12, 'Preparing photo...', 'Cropping screen & boosting contrast');
+
+      var apiKey = '';
+      try { apiKey = localStorage.getItem('b2q_gemini_key') || ''; } catch (e) {}
+
+      try {
+        var result;
+        if (apiKey && navigator.onLine) {
+          var prepAI = await preprocessImage(file, false);
+          thumb.src = prepAI.thumbUrl;
+          setOcrProgress(55, 'Reading screen with Gemini Vision...', 'Extracting voltage, mΩ, cranking & alternator');
+          result = await parseWithGeminiVision(prepAI.dataUrl, apiKey);
+        } else {
+          var prepOcr = await preprocessImage(file, true);
+          thumb.src = prepOcr.thumbUrl;
+          setOcrProgress(25, 'Loading built-in OCR engine...', 'First scan takes a few seconds');
+          var Tess = await ensureTesseract();
+          var ocrOut = await Tess.recognize(prepOcr.dataUrl, 'eng', {
+            logger: function (m) {
+              if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                setOcrProgress(30 + Math.round(m.progress * 65), 'Scanning B2Q digits (' + Math.round(m.progress * 100) + '%)...', 'Matching rows & units');
+              }
+            }
+          });
+          result = extractFromTesseractResult(ocrOut.data);
+        }
+
+        var found = result.found || {};
+        var updatedCards = [];
+        var labels = [];
+
+        // Clear previous numeric values when a fresh photo actually finds numbers so stale demo values don't mix in
+        var countFound = ['volts', 'mohm', 'mho', 'cca', 'crank', 'crankPct', 'alt'].filter(function (k) {
+          return isNum(found[k]);
+        }).length;
+
+        if (countFound > 0) {
+          state.volts = isNum(found.volts) ? found.volts : null;
+          state.mohm = isNum(found.mohm) ? found.mohm : null;
+          state.mho = isNum(found.mho) ? Math.round(found.mho) : (isNum(state.mohm) ? Math.round(1000 / Math.max(state.mohm, 0.5)) : null);
+          state.cca = isNum(found.cca) ? Math.round(found.cca) : null;
+          state.crank = isNum(found.crank) ? found.crank : null;
+          state.crankPct = isNum(found.crankPct) ? Math.round(found.crankPct) : null;
+          state.alt = isNum(found.alt) ? found.alt : null;
+          state.boost = 'INITIAL';
+
+          if (found.chem === 'AGM' || found.chem === 'FLOODED') {
+            state.chem = found.chem;
+          }
+
+          if (isNum(state.volts)) { updatedCards.push('cardVolts'); labels.push(state.volts.toFixed(2) + 'V'); }
+          if (isNum(state.mohm)) { updatedCards.push('cardMohm'); labels.push(state.mohm.toFixed(2) + ' mΩ'); }
+          if (isNum(state.crank)) { updatedCards.push('cardCrank'); labels.push('Crank ' + state.crank.toFixed(2) + 'V'); }
+          if (isNum(state.alt)) { updatedCards.push('cardAlt'); labels.push('Alt ' + state.alt.toFixed(2) + 'V'); }
+
+          syncPills();
+          evaluate();
+          flashCards(updatedCards);
+
+          setOcrProgress(-1, '✅ Loaded ' + countFound + ' reading' + (countFound === 1 ? '' : 's') + ': ' + labels.join(' • '),
+            isNum(state.mohm) ? 'Verify numbers below & tap context pills' : 'mΩ not visible on this screen — tap Resistance card or scan Detail Screen');
+        } else {
+          setOcrProgress(-1, '⚠️ Screen glare blocked auto-read',
+            'Tap any gauge card below to type values, or add a free Gemini API key under ⚙️ for night-photo reading.');
+        }
+
+        if (result.raw) {
+          rawBox.textContent = result.raw;
+          rawToggle.style.display = 'inline-block';
+        }
+      } catch (err) {
+        setOcrProgress(-1, '⚠️ Photo scan could not finish', (err && err.message ? err.message + ' — ' : '') + 'Tap any gauge card to enter values manually.');
+      } finally {
+        evt.target.value = '';
+      }
+    }
+
+    function updateNetBadge() {
+      var badge = document.getElementById('netBadge');
+      if (navigator.onLine) {
+        badge.textContent = '● READY';
+        badge.style.color = '#34D399';
+      } else {
+        badge.textContent = '● OFFLINE';
+        badge.style.color = '#FBBF24';
+      }
+    }
+
+    // Wire up all event listeners safely
+    function init() {
+      bindPills();
+
+      document.getElementById('btnSnap').addEventListener('click', function () {
+        document.getElementById('photoInput').click();
+      });
+      document.getElementById('photoInput').addEventListener('change', handlePhotoUpload);
+
+      document.getElementById('btnDemo').addEventListener('click', function () {
+        state = Object.assign({}, DEMO_STATE);
+        document.getElementById('ocrBanner').classList.remove('active');
+        syncPills();
+        evaluate();
+        flashCards(['cardVolts', 'cardMohm', 'cardCrank', 'cardAlt']);
+      });
+
+      document.getElementById('btnClear').addEventListener('click', function () {
+        state = Object.assign({}, EMPTY_STATE);
+        document.getElementById('ocrBanner').classList.remove('active');
+        syncPills();
+        evaluate();
+      });
+
+      document.getElementById('btnSettings').addEventListener('click', openSettings);
+      document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
+      document.getElementById('btnSaveKey').addEventListener('click', saveSettings);
+      document.getElementById('btnClearKey').addEventListener('click', clearApiKey);
+      document.getElementById('settingsModal').addEventListener('click', function (e) {
+        if (e.target === this) closeSettings();
+      });
+
+      var cards = document.querySelectorAll('.gauge-card');
+      for (var i = 0; i < cards.length; i++) {
+        (function (c) {
+          c.addEventListener('click', function () {
+            openEditModal(c.getAttribute('data-focus'));
+          });
+        })(cards[i]);
+      }
+
+      document.getElementById('btnCloseEdit').addEventListener('click', closeEditModal);
+      document.getElementById('btnCancelEdit').addEventListener('click', closeEditModal);
+      document.getElementById('btnSaveEdit').addEventListener('click', saveEditModal);
+      document.getElementById('editModal').addEventListener('click', function (e) {
+        if (e.target === this) closeEditModal();
+      });
+
+      document.getElementById('ocrRawToggle').addEventListener('click', function () {
+        var box = document.getElementById('ocrRawBox');
+        var open = box.style.display === 'block';
+        box.style.display = open ? 'none' : 'block';
+        this.textContent = open ? 'Show raw scanned text ▾' : 'Hide raw scanned text ▴';
+      });
+
+      window.addEventListener('online', updateNetBadge);
+      window.addEventListener('offline', updateNetBadge);
+
+      updateNetBadge();
+      syncPills();
+      evaluate();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+</body>
+</html>
