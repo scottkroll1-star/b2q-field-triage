@@ -287,18 +287,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.67rem;
+      gap: 6px;
+      font-size: 0.66rem;
       font-weight: 800;
       color: var(--muted);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       margin-bottom: 6px;
     }
 
     .edit-hint {
-      font-size: 0.63rem;
+      font-size: 0.62rem;
       color: #60A5FA;
       font-weight: 700;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .gauge-main {
@@ -766,7 +769,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v3</span>
+      <span class="ver-tag">v4</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -812,7 +815,7 @@
     <button type="button" class="gauge-card" id="cardVolts" data-focus="inVolts">
       <div class="gauge-label">
         <span>RESTING VOLTS</span>
-        <span class="edit-hint">TAP TO EDIT</span>
+        <span class="edit-hint">EDIT</span>
       </div>
       <div class="gauge-main">
         <span class="gauge-val" id="dispVolts">-- V</span>
@@ -827,7 +830,7 @@
     <button type="button" class="gauge-card" id="cardMohm" data-focus="inMohm">
       <div class="gauge-label">
         <span>RESISTANCE (mΩ)</span>
-        <span class="edit-hint">TAP TO EDIT</span>
+        <span class="edit-hint">EDIT</span>
       </div>
       <div class="gauge-main">
         <span class="gauge-val" id="dispMohm">-- mΩ</span>
@@ -842,7 +845,7 @@
     <button type="button" class="gauge-card" id="cardCrank" data-focus="inCrank">
       <div class="gauge-label">
         <span>CRANKING MIN</span>
-        <span class="edit-hint">TAP TO EDIT</span>
+        <span class="edit-hint">EDIT</span>
       </div>
       <div class="gauge-main">
         <span class="gauge-val" id="dispCrank">-- V</span>
@@ -857,7 +860,7 @@
     <button type="button" class="gauge-card" id="cardAlt" data-focus="inAlt">
       <div class="gauge-label">
         <span>ALTERNATOR</span>
-        <span class="edit-hint">TAP TO EDIT</span>
+        <span class="edit-hint">EDIT</span>
       </div>
       <div class="gauge-main">
         <span class="gauge-val" id="dispAlt">-- V</span>
@@ -1012,8 +1015,8 @@
         <button type="button" class="icon-btn" id="btnCloseSettings">✕</button>
       </div>
       <p style="font-size:0.78rem;color:#94A3B8;margin-top:0;line-height:1.45;">
-        <strong>Built-in OCR (Default):</strong> Free, zero-setup, auto-crops, deskews tilted phone photos, and uses white-point darkening for faint grey B2Q digits.<br/><br/>
-        <strong>Optional Gemini Vision Key (Works on Any Phone):</strong> For near-instant night-shift accuracy on glare-heavy screens, paste a free <strong>Google AI Studio</strong> key below (saved only on this device). Automatically tries <code>gemini-3.5-flash-lite</code> → <code>gemini-3.8-flash</code> → <code>gemini-4-hydrogen</code> and falls back to built-in OCR if offline.
+        <strong>Built-in OCR (Default):</strong> Free, zero-setup, crops directly to the white B2Q table (skipping the black status header &amp; logo) with gentle contrast normalization.<br/><br/>
+        <strong>Optional Gemini Vision Key (Works on Any Phone):</strong> For near-instant night-shift accuracy on glare-heavy or angled screens, paste a free <strong>Google AI Studio</strong> key below (saved only on this device). Automatically tries <code>gemini-3.5-flash-lite</code> → <code>gemini-3.8-flash</code> → <code>gemini-4-hydrogen</code> and falls back to built-in OCR if offline.
       </p>
       <div class="input-box" style="margin-bottom:12px;">
         <label for="inApiKey">Optional Gemini API Key</label>
@@ -1162,7 +1165,8 @@
       var snapTolHigh = shortHigh + 0.35;
       var fullRest = chem === 'AGM' ? '12.8V–12.9V' : '12.6V';
 
-      var suspectOcrDigit = isNum(volts) && volts > 0 && volts < 6.0;
+      // Only suspect a dropped leading "1" when voltage is <4.5V (e.g. 2.04V -> 12.04V), never on 5.35V
+      var suspectOcrDigit = isNum(volts) && volts > 0 && volts < 4.5;
       var missingVoltsWithMohm = !isNum(volts) && isNum(mohm);
       var snapMismatchLow = boost === 'SNAPPED_SHORT' && isNum(volts) && volts < snapTolLow;
       var snapMismatchHigh = boost === 'SNAPPED_SHORT' && isNum(volts) && volts > snapTolHigh;
@@ -1686,57 +1690,102 @@
     }
 
     // =========================================================================
-    // VISION PREPROCESSING v3: Auto-Crop + Auto-Deskew + White-Point Gamma + Sharpen
+    // VISION PREPROCESSING v4: Solid White-Table Crop (No Rotation) + Mild Normalization
     // =========================================================================
-    function estimateScreenAngle(d, w, h, minX, maxX, minY, maxY) {
-      var boxW = maxX - minX;
-      var boxH = maxY - minY;
-      if (boxW < 80 || boxH < 80) return 0;
+    function findSolidTableBox(d, w, h) {
+      var step = 2;
+      var sw = Math.floor(w / step);
+      var sh = Math.floor(h / step);
+      if (sw < 40 || sh < 40) return null;
 
-      // Sample top edge of the bright white screen card across 9 interior X positions
-      var pts = [];
-      for (var s = 0; s < 9; s++) {
-        var sx = Math.round(minX + boxW * (0.14 + s * 0.09));
-        var startY = Math.max(0, minY - 4);
-        var endY = Math.min(h - 1, minY + Math.round(boxH * 0.35));
-        for (var sy = startY; sy <= endY; sy++) {
-          var idx = (sy * w + sx) * 4;
+      // Count bright pixels (>135 lum) per row — the white B2Q table spans wide continuous rows,
+      // while the iPhone clock, 5G icon, and B2Q logo are narrow islands on a black header.
+      var rowCounts = new Int32Array(sh);
+      var maxRowBright = 0;
+      for (var sy = 0; sy < sh; sy++) {
+        var yOff = (sy * step) * w;
+        var cnt = 0;
+        for (var sx = 0; sx < sw; sx++) {
+          var idx = (yOff + sx * step) * 4;
           var lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-          if (lum > 145) {
-            // Confirm it's a solid white card edge (3 pixels deep) and not an iOS status bar icon
-            var idx2 = (Math.min(h - 1, sy + 4) * w + sx) * 4;
-            var lum2 = 0.299 * d[idx2] + 0.587 * d[idx2 + 1] + 0.114 * d[idx2 + 2];
-            if (lum2 > 135) {
-              pts.push({ x: sx, y: sy });
-              break;
+          if (lum > 135) cnt++;
+        }
+        rowCounts[sy] = cnt;
+        if (cnt > maxRowBright) maxRowBright = cnt;
+      }
+
+      var rowThreshold = Math.max(Math.floor(sw * 0.22), Math.floor(maxRowBright * 0.60));
+      if (maxRowBright < sw * 0.22) return null;
+
+      // Find largest contiguous vertical block of table rows (allowing small gaps up to 12 sampled rows)
+      var bestStart = -1;
+      var bestEnd = -1;
+      var curStart = -1;
+      var curPrev = -1;
+
+      for (var r = 0; r < sh; r++) {
+        if (rowCounts[r] >= rowThreshold) {
+          if (curStart === -1) {
+            curStart = r;
+            curPrev = r;
+          } else if (r - curPrev > 12) {
+            if ((curPrev - curStart) > (bestEnd - bestStart)) {
+              bestStart = curStart;
+              bestEnd = curPrev;
             }
+            curStart = r;
+            curPrev = r;
+          } else {
+            curPrev = r;
           }
         }
       }
+      if (curStart !== -1 && (curPrev - curStart) > (bestEnd - bestStart)) {
+        bestStart = curStart;
+        bestEnd = curPrev;
+      }
 
-      if (pts.length < 4) return 0;
+      // Require table height to be at least 25% of image height so we never over-crop
+      if (bestStart === -1 || (bestEnd - bestStart) < sh * 0.25) return null;
 
-      // Median pairwise slope is immune to notches, glare spots, or icons
-      var slopes = [];
-      for (var i = 0; i < pts.length; i++) {
-        for (var j = i + 1; j < pts.length; j++) {
-          var dx = pts[j].x - pts[i].x;
-          if (dx >= boxW * 0.15) {
-            slopes.push((pts[j].y - pts[i].y) / dx);
-          }
+      // Within [bestStart, bestEnd], find left/right edges where >=45% of pixels in the column are bright
+      var rowsInBlock = bestEnd - bestStart + 1;
+      var colThreshold = Math.max(1, Math.floor(rowsInBlock * 0.45));
+      var bestX0 = -1;
+      var bestX1 = -1;
+
+      for (var cx = 0; cx < sw; cx++) {
+        var cBright = 0;
+        for (var ry = bestStart; ry <= bestEnd; ry++) {
+          var pIdx = ((ry * step) * w + cx * step) * 4;
+          var l = 0.299 * d[pIdx] + 0.587 * d[pIdx + 1] + 0.114 * d[pIdx + 2];
+          if (l > 135) cBright++;
+        }
+        if (cBright >= colThreshold) {
+          if (bestX0 === -1) bestX0 = cx;
+          bestX1 = cx;
         }
       }
-      if (!slopes.length) return 0;
-      slopes.sort(function (a, b) { return a - b; });
-      var medSlope = slopes[Math.floor(slopes.length / 2)];
-      var rad = Math.atan(medSlope);
-      var deg = rad * (180 / Math.PI);
-      // Only deskew genuine modest tilt (0.4 deg to 14 deg)
-      if (Math.abs(deg) < 0.4 || Math.abs(deg) > 14) return 0;
-      return rad;
+
+      if (bestX0 === -1 || (bestX1 - bestX0) < sw * 0.22) return null;
+
+      var x0 = bestX0 * step;
+      var x1 = Math.min(w, (bestX1 + 1) * step);
+      var y0 = bestStart * step;
+      var y1 = Math.min(h, (bestEnd + 1) * step);
+
+      // Tiny outward safety padding so edge digits are never clipped
+      var padX = Math.round((x1 - x0) * 0.015);
+      var padY = Math.round((y1 - y0) * 0.01);
+      var cropX = Math.max(0, x0 - padX);
+      var cropY = Math.max(0, y0 - padY);
+      var cropW = Math.min(w - cropX, (x1 - x0) + padX * 2);
+      var cropH = Math.min(h - cropY, (y1 - y0) + padY * 2);
+
+      return { x: cropX, y: cropY, w: cropW, h: cropH };
     }
 
-    function applyWhitePointGammaAndSharpen(ctx, w, h) {
+    function applyMildContrastNormalization(ctx, w, h) {
       var imgData = ctx.getImageData(0, 0, w, h);
       var px = imgData.data;
       var hist = new Uint32Array(256);
@@ -1748,50 +1797,38 @@
         total++;
       }
 
-      // Compute 8th percentile (dark text floor) and 88th percentile (screen white point)
-      var pLowTarget = total * 0.08;
-      var pHighTarget = total * 0.88;
+      // Compute 2nd percentile (dark text floor) and 90th percentile (clean white card)
+      var pLowTarget = total * 0.02;
+      var pHighTarget = total * 0.90;
       var acc = 0;
-      var blackPt = 25;
-      var whitePt = 225;
+      var p2 = 20;
+      var p90 = 225;
       for (var b = 0; b < 256; b++) {
         acc += hist[b];
-        if (acc >= pLowTarget) { blackPt = b; break; }
+        if (acc >= pLowTarget) { p2 = b; break; }
       }
       acc = 0;
       for (var b2 = 0; b2 < 256; b2++) {
         acc += hist[b2];
-        if (acc >= pHighTarget) { whitePt = b2; break; }
+        if (acc >= pHighTarget) { p90 = b2; break; }
       }
-      blackPt = clamp(blackPt, 0, 95);
-      whitePt = clamp(whitePt, Math.max(blackPt + 60, 145), 255);
+
+      var blackPt = clamp(Math.round(p2 * 0.6), 0, 65);
+      var whitePt = clamp(p90, Math.max(blackPt + 60, 160), 250);
       var span = Math.max(50, whitePt - blackPt);
 
-      // Build gamma LUT (2.35 darkens faint grey digits while keeping white card clean)
+      // Gentle 1.45 gamma LUT: preserves anti-aliased stroke shapes while crisping faint grey digits
       var lut = new Uint8ClampedArray(256);
       for (var v = 0; v < 256; v++) {
         var norm = clamp((v - blackPt) / span, 0, 1);
-        lut[v] = Math.round(Math.pow(norm, 2.35) * 255);
+        lut[v] = Math.round(Math.pow(norm, 1.45) * 255);
       }
 
-      var gray = new Uint8ClampedArray(w * h);
-      for (var p = 0, q = 0; p < px.length; p += 4, q++) {
+      for (var p = 0; p < px.length; p += 4) {
         var lum = Math.round(0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2]);
-        gray[q] = lut[lum];
-      }
-
-      // Mild 3x3 unsharp sharpen (45% strength) so thin "7", "1", "5" strokes stay crisp
-      for (var y = 1; y < h - 1; y++) {
-        var rowOff = y * w;
-        for (var x = 1; x < w - 1; x++) {
-          var idx = rowOff + x;
-          var c = gray[idx];
-          var blur = (gray[idx - 1] + gray[idx + 1] + gray[idx - w] + gray[idx + w]) * 0.25;
-          var sharp = clamp(Math.round(c + (c - blur) * 0.75), 0, 255);
-          var outIdx = idx * 4;
-          px[outIdx] = px[outIdx + 1] = px[outIdx + 2] = sharp;
-          px[outIdx + 3] = 255;
-        }
+        var out = lut[lum];
+        px[p] = px[p + 1] = px[p + 2] = out;
+        px[p + 3] = 255;
       }
       ctx.putImageData(imgData, 0, 0);
     }
@@ -1821,71 +1858,36 @@
                 thumbUrl: c.toDataURL('image/jpeg', 0.6),
                 width: w,
                 height: h,
-                deskewDeg: 0
+                tableCropped: false
               });
               return;
             }
 
-            // Detect bright screen region to crop dark room border
             var imgData = ctx.getImageData(0, 0, w, h);
-            var d = imgData.data;
-            var minX = w, minY = h, maxX = 0, maxY = 0;
-            var brightCount = 0;
-            var step = 4;
-            for (var y = 0; y < h; y += step) {
-              for (var x = 0; x < w; x += step) {
-                var idx = (y * w + x) * 4;
-                var lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-                if (lum > 115) {
-                  brightCount++;
-                  if (x < minX) minX = x;
-                  if (x > maxX) maxX = x;
-                  if (y < minY) minY = y;
-                  if (y > maxY) maxY = y;
-                }
-              }
-            }
+            var box = findSolidTableBox(imgData.data, w, h);
 
-            var cropX = 0, cropY = 0, cropW = w, cropH = h;
-            var deskewRad = 0;
-            if (brightCount > 120 && (maxX - minX) > w * 0.22 && (maxY - minY) > h * 0.22) {
-              deskewRad = estimateScreenAngle(d, w, h, minX, maxX, minY, maxY);
-              var padX = Math.round((maxX - minX) * 0.03);
-              var padY = Math.round((maxY - minY) * 0.03);
-              cropX = Math.max(0, minX - padX);
-              cropY = Math.max(0, minY - padY);
-              cropW = Math.min(w - cropX, (maxX - minX) + padX * 2);
-              cropH = Math.min(h - cropY, (maxY - minY) + padY * 2);
-            }
+            var cropX = box ? box.x : 0;
+            var cropY = box ? box.y : 0;
+            var cropW = box ? box.w : w;
+            var cropH = box ? box.h : h;
 
-            // Upscale cropped bright screen & apply deskew rotation
-            var targetW = Math.min(1350, Math.max(960, cropW));
+            // Upscale cleanly to crisp OCR width (zero rotation)
+            var targetW = Math.min(1300, Math.max(900, cropW));
             var targetH = Math.round(cropH * (targetW / cropW));
             var c2 = document.createElement('canvas');
             c2.width = targetW;
             c2.height = targetH;
             var ctx2 = c2.getContext('2d');
-            ctx2.fillStyle = '#FFFFFF';
-            ctx2.fillRect(0, 0, targetW, targetH);
+            ctx2.drawImage(c, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
 
-            if (deskewRad !== 0) {
-              ctx2.save();
-              ctx2.translate(targetW / 2, targetH / 2);
-              ctx2.rotate(-deskewRad);
-              ctx2.drawImage(c, cropX, cropY, cropW, cropH, -targetW / 2, -targetH / 2, targetW, targetH);
-              ctx2.restore();
-            } else {
-              ctx2.drawImage(c, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
-            }
-
-            applyWhitePointGammaAndSharpen(ctx2, targetW, targetH);
+            applyMildContrastNormalization(ctx2, targetW, targetH);
 
             resolve({
               dataUrl: c2.toDataURL('image/png'),
               thumbUrl: c.toDataURL('image/jpeg', 0.6),
               width: targetW,
               height: targetH,
-              deskewDeg: +(deskewRad * 180 / Math.PI).toFixed(1)
+              tableCropped: !!box
             });
           };
           img.src = reader.result;
@@ -1943,7 +1945,7 @@
     }
 
     // =========================================================================
-    // SMART B2Q PARSER v3: Row Matching + Section-Anchored Spatial Fallback
+    // SMART B2Q PARSER v4: Row Matching + Section-Anchored Spatial Fallback
     // =========================================================================
     function cleanNumericText(raw) {
       return raw
@@ -1953,7 +1955,7 @@
     }
 
     function parseDecimalInRange(str, min, max) {
-      // Strip clock timestamps like 1:28 or 11:31 first so they never interfere
+      // Strip clock timestamps like 1:49 or 11:31 first so they never interfere
       var cleaned = cleanNumericText(str).replace(/\b\d{1,2}:\d{2}\b/g, ' ');
       var matches = cleaned.match(/\b\d{1,3}\.\d{1,2}\b/g);
       if (!matches) return null;
@@ -1991,7 +1993,7 @@
         if (words[wi].bbox.y1 > maxY) maxY = words[wi].bbox.y1;
       }
 
-      // Pass 1: Build horizontal rows (slightly wider tolerance for minor residual tilt)
+      // Pass 1: Build horizontal rows
       var rowObjects = [];
       if (words.length) {
         var sorted = words.slice().sort(function (a, b) {
@@ -2003,7 +2005,7 @@
           var wh = Math.max(14, w.bbox.y1 - w.bbox.y0);
           var placed = false;
           for (var r = rowObjects.length - 1; r >= 0; r--) {
-            var tol = Math.max(wh * 1.15, rowObjects[r].h * 1.15, maxY * 0.014);
+            var tol = Math.max(wh * 1.15, rowObjects[r].h * 1.15, maxY * 0.015);
             if (Math.abs(wy - rowObjects[r].y) <= tol) {
               rowObjects[r].words.push(w);
               placed = true;
@@ -2030,7 +2032,8 @@
           var av = parseDecimalInRange(row, 11.0, 17.5);
           if (isNum(av)) found.alt = av;
         } else if (low.indexOf('cranking') !== -1) {
-          var cv = parseDecimalInRange(row, 4.0, 12.5);
+          // Floor lowered to 1.0V so failed crank tests (e.g. 3.41V) parse cleanly
+          var cv = parseDecimalInRange(row, 1.0, 12.5);
           if (isNum(cv) && !isNum(found.crank)) found.crank = cv;
           var pctM = row.match(/(\d{1,3})\s*%/);
           if (pctM && !isNum(found.crankPct)) {
@@ -2057,11 +2060,12 @@
           if (isNum(cc)) found.cca = cc;
         }
 
+        // Allow 0% for failed cranking bars
         if (!isNum(found.crankPct) && low.indexOf('charge') === -1) {
           var sp = row.match(/\b(\d{1,3})\s*%/);
           if (sp) {
             var pv = parseInt(sp[1], 10);
-            if (pv >= 1 && pv <= 100) found.crankPct = pv;
+            if (pv >= 0 && pv <= 100) found.crankPct = pv;
           }
         }
 
@@ -2069,7 +2073,7 @@
         else if (/\b(flooded|sli|regular|wet)\b/i.test(row)) found.chem = 'FLOODED';
       }
 
-      // Pass 2: Section-Anchored Spatial Right-Column Matcher (fixes tilted B2Q Detail Screens!)
+      // Pass 2: Section-Anchored Spatial Right-Column Matcher
       if (words.length) {
         var anchors = {
           yVoltLabel: null,
@@ -2090,7 +2094,7 @@
           if (anchors.yRes === null && (rt.indexOf('resistance') !== -1 || /m[o0qΩ]hm/i.test(rt))) {
             anchors.yRes = ry;
           }
-          if (anchors.yCrankHdr === null && (rt.indexOf('cranking health') !== -1 || /\bpass\b/.test(rt))) {
+          if (anchors.yCrankHdr === null && (rt.indexOf('cranking health') !== -1 || /\b(pass|fail)\b/.test(rt))) {
             anchors.yCrankHdr = ry;
           }
           if (anchors.yCrankVoltLabel === null && rt.indexOf('cranking') !== -1 && rt.indexOf('health') === -1) {
@@ -2129,9 +2133,9 @@
           rightDecimals.push({ val: numVal, y: cy, x: cx });
         }
 
-        // 2a. Resting Volts: above STATE OF HEALTH, or closest to Voltage label, or in top 22%
+        // 2a. Resting Volts: above STATE OF HEALTH, or closest to Voltage label, or top 18% of cropped table
         if (!isNum(found.volts)) {
-          var topLimit = anchors.ySoh !== null ? anchors.ySoh : (maxY * 0.24);
+          var topLimit = anchors.ySoh !== null ? anchors.ySoh : (maxY * 0.18);
           var bestV = null;
           var bestDist = 1e9;
           for (var a = 0; a < rightDecimals.length; a++) {
@@ -2145,15 +2149,15 @@
           if (bestV) found.volts = bestV.val;
         }
 
-        // 2b. Cranking Voltage: between CRANKING HEALTH and CHARGING SYSTEM, or near Cranking Voltage label
+        // 2b. Cranking Voltage: between CRANKING HEALTH and CHARGING SYSTEM (floor lowered to 1.0V)
         if (!isNum(found.crank)) {
-          var minCrankY = anchors.yCrankHdr !== null ? anchors.yCrankHdr : (maxY * 0.55);
-          var maxCrankY = anchors.yChargeHdr !== null ? anchors.yChargeHdr : (maxY * 0.84);
+          var minCrankY = anchors.yCrankHdr !== null ? anchors.yCrankHdr : (maxY * 0.56);
+          var maxCrankY = anchors.yChargeHdr !== null ? anchors.yChargeHdr : (maxY * 0.85);
           var bestC = null;
           var bestCDist = 1e9;
           for (var b = 0; b < rightDecimals.length; b++) {
             var cnd = rightDecimals[b];
-            if (cnd.val < 4.0 || cnd.val > 12.5) continue;
+            if (cnd.val < 1.0 || cnd.val > 12.5) continue;
             if (cnd.y >= minCrankY - maxY * 0.02 && cnd.y <= maxCrankY + maxY * 0.02) {
               var dC = anchors.yCrankVoltLabel !== null ? Math.abs(cnd.y - anchors.yCrankVoltLabel) : Math.abs(cnd.y - (minCrankY + maxCrankY) / 2);
               if (dC < bestCDist) { bestCDist = dC; bestC = cnd; }
@@ -2162,16 +2166,16 @@
           if (bestC) found.crank = bestC.val;
         }
 
-        // 2c. Charging Voltage: below CHARGING SYSTEM, or near Charging Voltage label, or bottom 22%
+        // 2c. Charging Voltage: below CHARGING SYSTEM, or bottom 20% of cropped table
         if (!isNum(found.alt)) {
-          var minAltY = anchors.yChargeHdr !== null ? anchors.yChargeHdr : (maxY * 0.78);
+          var minAltY = anchors.yChargeHdr !== null ? anchors.yChargeHdr : (maxY * 0.80);
           var bestA = null;
           var bestADist = 1e9;
           for (var c = 0; c < rightDecimals.length; c++) {
             var ac = rightDecimals[c];
             if (ac.val < 11.0 || ac.val > 17.5) continue;
             if (ac.y >= minAltY - maxY * 0.02) {
-              var dA = anchors.yChargeVoltLabel !== null ? Math.abs(ac.y - anchors.yChargeVoltLabel) : Math.abs(ac.y - maxY * 0.92);
+              var dA = anchors.yChargeVoltLabel !== null ? Math.abs(ac.y - anchors.yChargeVoltLabel) : Math.abs(ac.y - maxY * 0.94);
               if (dA < bestADist) { bestADist = dA; bestA = ac; }
             }
           }
@@ -2236,16 +2240,16 @@
     }
 
     async function runBuiltInOcr(file, thumb) {
-      setOcrProgress(15, 'Deskewing & enhancing screen...', 'Auto-cropping & darkening faint grey digits');
+      setOcrProgress(15, 'Cropping to B2Q table...', 'Skipping black header & normalizing contrast');
       var prepOcr = await preprocessImage(file, true);
       thumb.src = prepOcr.thumbUrl;
 
-      var deskewNote = prepOcr.deskewDeg ? ('Straightened ' + prepOcr.deskewDeg + '° tilt • ') : '';
-      setOcrProgress(28, 'Running built-in OCR...', deskewNote + 'First scan takes a few seconds');
+      var cropNote = prepOcr.tableCropped ? 'Table isolated • ' : '';
+      setOcrProgress(28, 'Running built-in OCR...', cropNote + 'First scan takes a few seconds');
 
       activeProgressCb = function (m) {
         if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-          setOcrProgress(30 + Math.round(m.progress * 65), 'Scanning B2Q digits (' + Math.round(m.progress * 100) + '%)...', deskewNote + 'Matching rows & screen zones');
+          setOcrProgress(30 + Math.round(m.progress * 65), 'Scanning B2Q digits (' + Math.round(m.progress * 100) + '%)...', cropNote + 'Matching rows & screen zones');
         }
       };
 
@@ -2259,7 +2263,7 @@
       activeProgressCb = null;
 
       var parsed = extractFromTesseractResult(ocrOut.data, prepOcr.width, prepOcr.height);
-      parsed.engine = 'Built-in OCR' + (prepOcr.deskewDeg ? (' (' + prepOcr.deskewDeg + '° deskew)') : '');
+      parsed.engine = 'Built-in OCR' + (prepOcr.tableCropped ? ' (table crop)' : '');
       return parsed;
     }
 
@@ -2330,7 +2334,7 @@
           flashCards(updatedCards);
 
           var subMsg = visionFallbackNote;
-          if (isNum(state.volts) && state.volts < 6.0) {
+          if (isNum(state.volts) && state.volts < 4.5) {
             subMsg += '⚠️ Verify Resting Volts (' + fmtV(state.volts) + ') — check if glare dropped a leading "1"';
           } else if (!isNum(state.volts) && isNum(state.mohm)) {
             subMsg += 'Resting Volts missed — tap the highlighted Resting Volts card to type it in';
