@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#05070B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>B2Q Field Triage</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #05070B;
+      --card: #101622;
+      --card-elevated: #161F30;
+      --border: #1F2937;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --blue: #2563EB;
+      --blue-glow: rgba(37, 99, 235, 0.35);
+      --green: #10B981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #F59E0B;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #EF4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --purple: #A855F7;
+      --purple-bg: rgba(168, 85, 247, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px 12px 28px;
+      max-width: 520px;
+      margin-inline: auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: 0.03em;
+    }
+
+    .brand svg {
+      color: #3B82F6;
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--green-bg);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34D399;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Camera Button */
+    .snap-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      border: 1px solid #60A5FA;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px var(--blue-glow);
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .snap-btn:active {
+      transform: scale(0.99);
+    }
+
+    .ocr-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+    }
+
+    .ocr-banner.active {
+      display: flex;
+    }
+
+    .ocr-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* 2x2 Gauge Grid */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .gauge-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .gauge-card:active {
+      border-color: var(--blue);
+    }
+
+    .gauge-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .edit-hint {
+      font-size: 0.65rem;
+      color: #64748B;
+    }
+
+    .gauge-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .gauge-val {
+      font-size: 1.42rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .gauge-sub {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .badge-pass {
+      background: var(--green-bg);
+      color: #34D399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .badge-warn {
+      background: var(--amber-bg);
+      color: #FBBF24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .badge-fail {
+      background: var(--red-bg);
+      color: #F87171;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    /* Graphical Meter Bars */
+    .meter-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: #1E293B;
+      overflow: visible;
+      margin-bottom: 5px;
+    }
+
+    .meter-volts {
+      background: linear-gradient(90deg, #EF4444 0%, #EF4444 28%, #F59E0B 32%, #F59E0B 62%, #10B981 66%, #10B981 100%);
+    }
+
+    .meter-mohm {
+      background: linear-gradient(90deg, #10B981 0%, #10B981 48%, #F59E0B 52%, #F59E0B 66%, #EF4444 70%, #EF4444 100%);
+    }
+
+    .meter-crank {
+      background: linear-gradient(90deg, #EF4444 0%, #EF4444 40%, #F59E0B 44%, #F59E0B 72%, #10B981 76%, #10B981 100%);
+    }
+
+    .meter-alt {
+      background: linear-gradient(90deg, #EF4444 0%, #EF4444 24%, #10B981 28%, #10B981 76%, #EF4444 80%, #EF4444 100%);
+    }
+
+    .meter-needle {
+      position: absolute;
+      top: -3px;
+      width: 4px;
+      height: 14px;
+      background: #FFFFFF;
+      border-radius: 2px;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+      transform: translateX(-50%);
+      transition: left 0.25s ease;
+    }
+
+    .gauge-foot {
+      font-size: 0.69rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Context Selectors */
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .selector-group {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 11px;
+      margin-bottom: 12px;
+    }
+
+    .selector-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 9px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid #192234;
+    }
+
+    .selector-row:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: none;
+    }
+
+    .selector-row-inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .row-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #CBD5E1;
+      letter-spacing: 0.03em;
+    }
+
+    .pill-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      background: #172033;
+      color: #CBD5E1;
+      border: 1px solid #293548;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1 1 auto;
+      text-align: center;
+      transition: all 0.12s ease;
+    }
+
+    .pill.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      border-color: #60A5FA;
+      box-shadow: 0 0 12px var(--blue-glow);
+    }
+
+    .pill.danger.active {
+      background: #DC2626;
+      border-color: #FCA5A5;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+    }
+
+    /* Verdict Card */
+    .verdict-card {
+      border-radius: 16px;
+      padding: 14px 14px;
+      border: 1.5px solid var(--amber);
+      background: var(--amber-bg);
+      margin-bottom: 12px;
+    }
+
+    .verdict-card.status-red {
+      border-color: var(--red);
+      background: var(--red-bg);
+    }
+
+    .verdict-card.status-amber {
+      border-color: var(--amber);
+      background: var(--amber-bg);
+    }
+
+    .verdict-card.status-green {
+      border-color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .verdict-card.status-blue {
+      border-color: #3B82F6;
+      background: rgba(37, 99, 235, 0.15);
+    }
+
+    .verdict-card.status-purple {
+      border-color: var(--purple);
+      background: var(--purple-bg);
+    }
+
+    .verdict-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+
+    .verdict-icon {
+      font-size: 1.25rem;
+      line-height: 1.1;
+    }
+
+    .verdict-title {
+      font-size: 0.96rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+    }
+
+    .verdict-subtitle {
+      font-size: 0.74rem;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .verdict-section {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .verdict-sec-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.85;
+      margin-bottom: 5px;
+    }
+
+    .verdict-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 0.81rem;
+      line-height: 1.42;
+      color: #F8FAFC;
+    }
+
+    .verdict-list li {
+      margin-bottom: 4px;
+    }
+
+    .alert-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .mini-alert {
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Reference Drawer */
+    details.ref-drawer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.79rem;
+    }
+
+    details.ref-drawer summary {
+      font-weight: 800;
+      color: #CBD5E1;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.ref-drawer summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .ref-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      color: #CBD5E1;
+      line-height: 1.45;
+    }
+
+    .ref-body p {
+      margin: 0 0 8px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 500px;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-box label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .input-box input {
+      width: 100%;
+      background: #090D16;
+      border: 1px solid #334155;
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--blue);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #1E293B;
+      color: #CBD5E1;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <div class="topbar">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      <span>B2Q FIELD TRIAGE</span>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill" id="netBadge">● OFFLINE READY</div>
+      <button class="icon-btn" onclick="resetDefaults()" title="Reset sample">Reset</button>
+      <button class="icon-btn" onclick="openSettings()" title="OCR Settings">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Camera / Photo Scan CTA -->
+  <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)" />
+  <button class="snap-btn" onclick="document.getElementById('photoInput').click()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+    <span>SNAP / UPLOAD B2Q DETAIL SCREEN</span>
+  </button>
+
+  <div class="ocr-banner" id="ocrBanner">
+    <img id="ocrThumb" class="ocr-thumb" alt="B2Q scan preview" />
+    <div style="flex:1">
+      <div id="ocrStatusTitle" style="font-weight:800;color:#F8FAFC;">Reading B2Q Screen...</div>
+      <div id="ocrStatusSub" style="color:#94A3B8;font-size:0.72rem;">Tap any gauge card below to fine-tune values</div>
+    </div>
+  </div>
+
+  <!-- 2x2 Graphical Gauge Cards (Tap any card to edit) -->
+  <div class="grid-2x2">
+    <!-- Card 1: Resting Volts -->
+    <div class="gauge-card" onclick="openEditModal()">
+      <div class="gauge-label">
+        <span>RESTING VOLTS</span>
+        <span class="edit-hint">EDIT</span>
+      </div>
+      <div class="gauge-main">
+        <span class="gauge-val" id="dispVolts" style="color:#FBBF24;">11.90 V</span>
+        <span class="gauge-sub" id="dispSoc">~11% SoC</span>
+      </div>
+      <div class="meter-track meter-volts">
+        <div class="meter-needle" id="needleVolts" style="left:45%;"></div>
+      </div>
+      <div class="gauge-foot" id="footVolts">Above 11.5V acceptance floor</div>
+    </div>
+
+    <!-- Card 2: Internal Resistance -->
+    <div class="gauge-card" onclick="openEditModal()">
+      <div class="gauge-label">
+        <span>RESISTANCE (mΩ)</span>
+        <span class="edit-hint">EDIT</span>
+      </div>
+      <div class="gauge-main">
+        <span class="gauge-val" id="dispMohm" style="color:#34D399;">8.65 mΩ</span>
+        <span class="gauge-sub" id="dispMho">116 MHO</span>
+      </div>
+      <div class="meter-track meter-mohm">
+        <div class="meter-needle" id="needleMohm" style="left:42%;"></div>
+      </div>
+      <div class="gauge-foot" id="footMohm">Green (&lt;10 mΩ) | Audit cutoff &gt;12</div>
+    </div>
+
+    <!-- Card 3: Cranking Min -->
+    <div class="gauge-card" onclick="openEditModal()">
+      <div class="gauge-label">
+        <span>CRANKING MIN</span>
+        <span class="edit-hint">EDIT</span>
+      </div>
+      <div class="gauge-main">
+        <span class="gauge-val" id="dispCrank" style="color:#FBBF24;">7.27 V</span>
+        <span class="gauge-sub" id="dispCrankPct">51% • 900 CCA</span>
+      </div>
+      <div class="meter-track meter-crank">
+        <div class="meter-needle" id="needleCrank" style="left:32%;"></div>
+      </div>
+      <div class="gauge-foot" id="footCrank">Heavy crank sag (&lt;9.6V)</div>
+    </div>
+
+    <!-- Card 4: Alternator -->
+    <div class="gauge-card" onclick="openEditModal()">
+      <div class="gauge-label">
+        <span>ALTERNATOR</span>
+        <span class="edit-hint">EDIT</span>
+      </div>
+      <div class="gauge-main">
+        <span class="gauge-val" id="dispAlt">14.22 V</span>
+        <span class="badge-pass" id="badgeAlt">PASS</span>
+      </div>
+      <div class="meter-track meter-alt">
+        <div class="meter-needle" id="needleAlt" style="left:55%;"></div>
+      </div>
+      <div class="gauge-foot" id="footAlt">Normal (13.8–14.5V, NOCO OFF)</div>
+    </div>
+  </div>
+
+  <!-- Context Selector Pills -->
+  <div class="section-title">FIELD CONTEXT SELECTORS (NOT ON B2Q SCREEN)</div>
+  <div class="selector-group">
+    <!-- Row 1: Chemistry + Case Check -->
+    <div class="selector-row selector-row-inline">
+      <div>
+        <div class="row-label" style="margin-bottom:5px;">BATTERY TYPE</div>
+        <div class="pill-wrap">
+          <button class="pill active" data-group="chem" data-val="AGM" onclick="setOpt('chem','AGM',this)">AGM</button>
+          <button class="pill" data-group="chem" data-val="FLOODED" onclick="setOpt('chem','FLOODED',this)">FLOODED</button>
+        </div>
+      </div>
+      <div>
+        <div class="row-label" style="margin-bottom:5px;">10-SEC CASE CHECK</div>
+        <div class="pill-wrap">
+          <button class="pill active" data-group="caseOk" data-val="OK" onclick="setOpt('caseOk','OK',this)">Case OK</button>
+          <button class="pill danger" data-group="caseOk" data-val="DAMAGED" onclick="setOpt('caseOk','DAMAGED',this)">Bulge / Leak</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Warranty Age -->
+    <div class="selector-row">
+      <div class="row-label">WARRANTY AGE (FIRST GATE &amp; PHX 24-MO TIE-BREAKER)</div>
+      <div class="pill-wrap">
+        <button class="pill" data-group="age" data-val="UNDER_24" onclick="setOpt('age','UNDER_24',this)">&lt; 24 Mos</button>
+        <button class="pill active" data-group="age" data-val="24_36" onclick="setOpt('age','24_36',this)">24–36 PHX</button>
+        <button class="pill" data-group="age" data-val="EXPIRED" onclick="setOpt('age','EXPIRED',this)">36+ / Non-AAA</button>
+      </div>
+    </div>
+
+    <!-- Row 3: Drain / Post-Boost Check -->
+    <div class="selector-row">
+      <div class="row-label">DRAIN HISTORY / POST-BOOST RESULT</div>
+      <div class="pill-wrap">
+        <button class="pill active" data-group="boost" data-val="INITIAL" onclick="setOpt('boost','INITIAL',this)">Initial Scan</button>
+        <button class="pill" data-group="boost" data-val="LIGHT_ON" onclick="setOpt('boost','LIGHT_ON',this)">Light / Door On</button>
+        <button class="pill danger" data-group="boost" data-val="SNAPPED_SHORT" onclick="setOpt('boost','SNAPPED_SHORT',this)">Snapped ~10.5/10.7V</button>
+        <button class="pill danger" data-group="boost" data-val="STAYED_LOW" onclick="setOpt('boost','STAYED_LOW',this)">&lt;11.5V Post-Boost</button>
+        <button class="pill" data-group="boost" data-val="RECOVERED" onclick="setOpt('boost','RECOVERED',this)">&gt;11.5V Post-Boost</button>
+      </div>
+    </div>
+
+    <!-- Row 4: Usage Pattern -->
+    <div class="selector-row selector-row-inline">
+      <span class="row-label">USAGE</span>
+      <div class="pill-wrap">
+        <button class="pill active" data-group="usage" data-val="NORMAL" onclick="setOpt('usage','NORMAL',this)">Normal</button>
+        <button class="pill" data-group="usage" data-val="PARKED_SHORT" onclick="setOpt('usage','PARKED_SHORT',this)">Parked / Short Trips</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Verdict Card -->
+  <div class="verdict-card status-amber" id="verdi
