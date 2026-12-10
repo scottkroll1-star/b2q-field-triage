@@ -835,6 +835,101 @@
       margin-top: 6px;
     }
 
+    .pretest-calc-full {
+      grid-column: span 2;
+    }
+
+    .pretest-field-lbl {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #94A3B8;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .calc-pill {
+      width: 100%;
+      margin-top: 9px;
+      background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+      border: 1px solid #60A5FA;
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .calc-pill:active {
+      transform: scale(0.98);
+    }
+
+    .pt-result-box {
+      border-radius: 14px;
+      padding: 13px;
+      border: 1.5px solid #3B82F6;
+      background: rgba(37, 99, 235, 0.14);
+      margin-bottom: 12px;
+    }
+
+    .pt-result-box.res-green {
+      border-color: #10B981;
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .pt-result-box.res-amber {
+      border-color: #F59E0B;
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .pt-result-box.res-red {
+      border-color: #EF4444;
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .pt-result-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .pt-metric-chip {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #F8FAFC;
+    }
+
+    .pt-result-headline {
+      font-size: 0.96rem;
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 6px;
+      color: #FFFFFF;
+    }
+
+    .pt-result-body {
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: #F1F5F9;
+    }
+
+    .pt-result-body ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .pt-result-body li {
+      margin-bottom: 5px;
+    }
+
     .pretest-calc input {
       width: 100%;
       background: #111827;
@@ -957,7 +1052,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v7</span>
+      <span class="ver-tag">v10</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -1069,8 +1164,8 @@
       <div>
         <div class="row-label" style="margin-bottom:6px;">BATTERY TYPE</div>
         <div class="pill-wrap">
-          <button type="button" class="pill active" data-group="chem" data-val="AGM">AGM</button>
-          <button type="button" class="pill" data-group="chem" data-val="FLOODED">FLOODED</button>
+          <button type="button" class="pill" data-group="chem" data-val="AGM">AGM</button>
+          <button type="button" class="pill active" data-group="chem" data-val="FLOODED">FLOODED</button>
         </div>
       </div>
       <div>
@@ -1157,13 +1252,24 @@
 
       <div class="pretest-calc">
         <div style="font-size:0.68rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.04em;">
-          Quick Measured CCA % Check (Bare Lead Posts • NOCO OFF)
+          Clamp-On Pre-Screen (Bare Lead Posts • NOCO OFF)
         </div>
         <div class="pretest-calc-row">
-          <input type="number" inputmode="numeric" id="ptRatedCca" placeholder="Rated CCA (e.g. 700)" />
-          <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="Measured CCA (e.g. 460)" />
+          <div class="pretest-calc-full">
+            <label class="pretest-field-lbl" for="ptMeasCca">CCA on Battery</label>
+            <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="e.g. 460" />
+          </div>
+          <div>
+            <label class="pretest-field-lbl" for="ptVolts">Voltage (V)</label>
+            <input type="number" inputmode="decimal" step="0.01" id="ptVolts" placeholder="11.90" />
+          </div>
+          <div>
+            <label class="pretest-field-lbl" for="ptRatedCca">Rated CCA</label>
+            <input type="number" inputmode="numeric" id="ptRatedCca" placeholder="700" />
+          </div>
         </div>
-        <div class="pretest-calc-out" id="ptCalcOut">Enter Rated &amp; Measured CCA to check the 65% floor.</div>
+        <div class="pretest-calc-out" id="ptCalcOut">Enter CCA on Battery, Voltage &amp; Rated CCA, then tap Calculate.</div>
+        <button type="button" class="calc-pill" id="btnCalcPreTest">Calculate</button>
       </div>
 
       <table class="pretest-table">
@@ -1213,6 +1319,27 @@
 
       <div class="modal-actions" style="margin-top:12px;">
         <button type="button" class="btn-secondary" id="btnCancelPreTestBottom" style="width:100%;border-radius:999px;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre Test Result Pop-Up Modal -->
+  <div class="modal-backdrop" id="preTestResultModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>📋 Action Before Logging B2Q</span>
+        <button type="button" class="cancel-pill" id="btnClosePtResultTop">Cancel</button>
+      </div>
+
+      <div class="pt-result-box" id="ptResultBox">
+        <div class="pt-result-metrics" id="ptResultMetrics"></div>
+        <div class="pt-result-headline" id="ptResultHeadline"></div>
+        <div class="pt-result-body" id="ptResultBody"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnBackPreTest" style="border-radius:999px;">← Edit Pre Test</button>
+        <button type="button" class="btn-primary" id="btnDonePtResult" style="border-radius:999px;">Continue to App</button>
       </div>
     </div>
   </div>
@@ -1317,7 +1444,7 @@
       crank: null,
       crankPct: null,
       alt: null,
-      chem: 'AGM',
+      chem: 'FLOODED',
       caseOk: 'OK',
       age: '24_36',
       boost: 'INITIAL'
@@ -1337,7 +1464,7 @@
       boost: 'INITIAL'
     };
 
-    var state = Object.assign({}, DEMO_STATE);
+    var state = Object.assign({}, EMPTY_STATE);
     var ocrWorkerPromise = null;
     var activeProgressCb = null;
 
@@ -2707,8 +2834,12 @@
 
       function openPreTestModal() {
         var rIn = document.getElementById('ptRatedCca');
+        var vIn = document.getElementById('ptVolts');
         if (rIn && !rIn.value && isNum(state.cca)) {
           rIn.value = state.cca;
+        }
+        if (vIn && !vIn.value && isNum(state.volts)) {
+          vIn.value = state.volts;
         }
         updatePreTestCalc();
         document.getElementById('preTestModal').classList.add('open');
@@ -2718,6 +2849,10 @@
         document.getElementById('preTestModal').classList.remove('open');
       }
 
+      function closePreTestResultModal() {
+        document.getElementById('preTestResultModal').classList.remove('open');
+      }
+
       function updatePreTestCalc() {
         var rated = parseFloat(document.getElementById('ptRatedCca').value);
         var meas = parseFloat(document.getElementById('ptMeasCca').value);
@@ -2725,26 +2860,151 @@
         if (isNum(rated) && rated > 0 && isNum(meas) && meas >= 0) {
           var pct = Math.round((meas / rated) * 100);
           var floor65 = Math.round(rated * 0.65);
-          var zone = pct >= 75 ? '≥75% (Healthy — top off if <12.2V)' :
-                     pct >= 65 ? '65%–74% (Aging/Serviceable — top off if <12.2V)' :
-                                 '<65% (Weak/Failed — Replace if ≥12.2V, or condition 3m if <11.5V)';
-          out.innerHTML = 'Measured CCA: <strong>' + pct + '%</strong> (' + Math.round(meas) + ' / ' + Math.round(rated) + ' CCA • 65% floor = ' + floor65 + ' CCA) — ' + zone;
+          out.innerHTML = 'Measured CCA: <strong>' + pct + '%</strong> (' + Math.round(meas) + ' / ' + Math.round(rated) + ' CCA • 65% floor = ' + floor65 + ' CCA)';
           out.style.color = pct >= 75 ? '#34D399' : (pct >= 65 ? '#FBBF24' : '#F87171');
         } else if (isNum(rated) && rated > 0) {
           out.innerHTML = '65% floor for ' + Math.round(rated) + ' CCA = <strong>' + Math.round(rated * 0.65) + ' CCA</strong> (75% = ' + Math.round(rated * 0.75) + ' CCA)';
           out.style.color = '#93C5FD';
         } else {
-          out.textContent = 'Enter Rated & Measured CCA to check the 65% floor.';
+          out.textContent = 'Enter CCA on Battery, Voltage & Rated CCA, then tap Calculate.';
           out.style.color = '#93C5FD';
         }
       }
 
+      function calculatePreTestResult() {
+        var volts = parseFloat(document.getElementById('ptVolts').value);
+        var rated = parseFloat(document.getElementById('ptRatedCca').value);
+        var meas = parseFloat(document.getElementById('ptMeasCca').value);
+        var out = document.getElementById('ptCalcOut');
+
+        var hasV = isNum(volts) && volts > 0;
+        var hasPct = isNum(rated) && rated > 0 && isNum(meas) && meas >= 0;
+
+        if (!hasV && !hasPct) {
+          out.textContent = '⚠️ Enter CCA on Battery, Voltage, and/or Rated CCA first, or tap Cancel.';
+          out.style.color = '#FBBF24';
+          return;
+        }
+
+        var pct = hasPct ? Math.round((meas / rated) * 100) : null;
+        var box = document.getElementById('ptResultBox');
+        var metricsEl = document.getElementById('ptResultMetrics');
+        var headEl = document.getElementById('ptResultHeadline');
+        var bodyEl = document.getElementById('ptResultBody');
+
+        var chips = [];
+        if (hasV) chips.push('Voltage: ' + volts.toFixed(2) + 'V');
+        if (hasPct) chips.push('Measured CCA: ' + pct + '% (' + Math.round(meas) + '/' + Math.round(rated) + ')');
+        if (isNum(rated) && rated > 0) chips.push('65% Floor: ' + Math.round(rated * 0.65) + ' CCA');
+        metricsEl.innerHTML = chips.map(function (c) { return '<span class="pt-metric-chip">' + c + '</span>'; }).join('');
+
+        var boxClass = 'pt-result-box';
+        var headline = '';
+        var htmlBody = '';
+
+        // 1. 5-Cell Shorted Plateau (~10.35V - 10.80V)
+        if (hasV && volts >= 10.35 && volts <= 10.80) {
+          boxClass += ' res-red';
+          headline = '🔴 DEAD SHORTED CELL (5-CELL PLATEAU) — DO NOT CHARGE';
+          htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Do <strong>NOT</strong> boost or charge this battery (charging just adds surface voltage to mask the dead cell).</p>' +
+                     '<ul><li>Shut engine OFF → <strong>turn on lights 15s (then OFF)</strong> → unhook B2Q for <strong>60s</strong> → re-clamp bare lead posts.</li>' +
+                     '<li>If voltage snaps back to <strong>~10.4–10.6V (Flooded)</strong> or <strong>~10.6–10.75V (AGM)</strong>, <strong>Replace on Scene</strong> and log the exact snap-back voltage in call notes.</li></ul>';
+        }
+        // 2. Deeply Discharged (< 11.5V outside 5-cell plateau)
+        else if (hasV && volts < 11.5) {
+          boxClass += ' res-amber';
+          headline = '⚡ UNDER 11.5V — CONDITION 3 MIN + LIGHT BLEED FIRST';
+          htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Logging B2Q cold under 11.5V triggers an automatic "Charge &amp; Retest."</p>' +
+                     '<ul><li>Run a <strong>3-minute NOCO manual override</strong> (or 3-min idle on a verified 13.8V–14.5V charging system).</li>' +
+                     '<li>Disconnect NOCO / shut engine OFF, then <strong>turn on lights 15s (then OFF)</strong> to strip surface voltage.</li>' +
+                     '<li>Re-test B2Q: stays <strong>&lt;11.5V</strong> or <strong>&gt;12.0 mΩ</strong> (above 11.5V) = <strong>Replace on Scene</strong>; climbs <strong>&gt;11.5V</strong> and drops <strong>≤12.0 mΩ</strong> = jumpstart &amp; 30–45 min drive.</li></ul>';
+        }
+        // 3. Primary "Charge & Retest" Trap: 11.5V - 12.19V
+        else if (hasV && volts >= 11.5 && volts < 12.2) {
+          if (hasPct && pct < 65) {
+            boxClass += ' res-red';
+            headline = '🟠 11.5V–12.1V WITH <65% CCA — TOP OFF 3–5 MIN & VERIFY';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Low voltage plus weak conductance (&lt;65% CCA / likely &gt;12.0 mΩ) needs a quick top-off so B2Q gives a clean verdict.</p>' +
+                       '<ul><li>Top off <strong>3–5 minutes</strong> on a verified 13.8V–14.5V charging system (or 3-min NOCO boost), shut engine OFF, and <strong>turn on lights 15s (then OFF)</strong>.</li>' +
+                       '<li>Log B2Q: if resistance stays <strong>&gt;12.0 mΩ</strong> above 11.5V = <strong>Replace on Scene</strong>; if it drops <strong>≤12.0 mΩ</strong> = jumpstart &amp; 30–45 min drive.</li></ul>';
+          } else {
+            boxClass += ' res-amber';
+            headline = '⚡ PRIMARY "CHARGE & RETEST" TRAP — TOP OFF 3–5 MIN FIRST';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Voltage is <strong>' + volts.toFixed(2) + 'V</strong> with healthy plates' + (hasPct ? ' (<strong>' + pct + '% CCA</strong> ≥ 65%)' : '') + '. Logging B2Q right now will print "Charge &amp; Retest."</p>' +
+                       '<ul><li>Start the engine and let a verified <strong>13.8V–14.5V</strong> charging system top off the battery for <strong>3–5 minutes</strong> (or run a 3-min NOCO boost) to lift resting voltage above <strong>12.2V</strong>.</li>' +
+                       '<li>Shut engine OFF, <strong>turn on lights 15s (then OFF)</strong> to clear surface charge, then log B2Q — it will print <strong>Good / Recharge</strong> cleanly.</li></ul>';
+          }
+        }
+        // 4. Sufficient Charge (>= 12.2V)
+        else if (hasV && volts >= 12.2) {
+          if (hasPct && pct < 65) {
+            boxClass += ' res-red';
+            headline = '🔴 LOG B2Q DIRECTLY — PRINTS "REPLACE NOW"';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> No pre-charge needed. At <strong>' + volts.toFixed(2) + 'V</strong> (≥12.2V) and <strong>' + pct + '% CCA</strong> (&lt;65% / &gt;12.0 mΩ), the battery has enough charge for a valid test and its plates are worn out.</p>' +
+                       '<ul><li>Confirm clamps are on <strong>bare lead posts</strong> with NOCO <strong>OFF</strong> and exact Rated CCA entered.</li>' +
+                       '<li>Log the B2Q test directly — it will print <strong>Replace Now</strong> cleanly and pass Club Assist\'s bench audit.</li></ul>';
+          } else if (hasPct && pct < 75) {
+            boxClass += ' res-amber';
+            headline = '🟠 LOG B2Q DIRECTLY — AGING BUT SERVICEABLE (65%–74%)';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> No pre-charge needed. At <strong>' + volts.toFixed(2) + 'V</strong> (≥12.2V) and <strong>' + pct + '% CCA</strong> (10–12 mΩ aging zone), B2Q has enough voltage to avoid "Charge &amp; Retest."</p>' +
+                       '<ul><li>Log B2Q directly — it will print <strong>Good / Recharge</strong> cleanly.</li>' +
+                       '<li>Do <strong>not</strong> warranty-swap under Exclusion (a); advise jumpstart + 30–45 min drive cycle.</li></ul>';
+          } else {
+            boxClass += ' res-green';
+            headline = '🟢 LOG B2Q DIRECTLY — HEALTHY BATTERY (≥12.2V)';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> No pre-charge needed. At <strong>' + volts.toFixed(2) + 'V</strong>' + (hasPct ? ' and <strong>' + pct + '% CCA</strong> (≥75%)' : '') + ', B2Q already has enough state of charge for a clean reading.</p>' +
+                       '<ul><li>Log B2Q directly — it will print <strong>Good / Recharge</strong> without triggering "Charge &amp; Retest."</li></ul>';
+          }
+        }
+        // 5. Only CCA % entered without Voltage
+        else {
+          if (pct < 65) {
+            boxClass += ' res-red';
+            headline = '⚠️ <65% CCA (' + pct + '%) — CHECK VOLTAGE BEFORE LOGGING';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Measured CCA is below the 65% floor, which means either worn plates (&gt;12.0 mΩ) or deep discharge.</p>' +
+                       '<ul><li>If Voltage is <strong>≥12.2V</strong>: Log B2Q directly (prints <strong>Replace Now</strong>).</li>' +
+                       '<li>If Voltage is <strong>&lt;11.5V</strong> (and not on the ~10.5/10.7V 5-cell plateau): Condition <strong>3 min</strong> + <strong>turn on lights 15s (then OFF)</strong> before logging.</li></ul>';
+          } else {
+            boxClass += ' res-amber';
+            headline = 'ℹ️ ≥65% CCA (' + pct + '%) — CHECK IF VOLTAGE IS ≥12.2V';
+            htmlBody = '<p><strong>Action Before Logging B2Q:</strong> Plates look serviceable (' + pct + '% CCA), so avoiding "Charge &amp; Retest" depends on resting voltage:</p>' +
+                       '<ul><li>If Voltage is <strong>≥12.2V</strong>: Log B2Q directly (prints <strong>Good / Recharge</strong>).</li>' +
+                       '<li>If Voltage is <strong>11.5V–12.1V</strong>: Top off <strong>3–5 min</strong> on a good charging system, shut off, <strong>turn on lights 15s (then OFF)</strong>, then log B2Q above 12.2V.</li></ul>';
+          }
+        }
+
+        box.className = boxClass;
+        headEl.textContent = headline;
+        bodyEl.innerHTML = htmlBody;
+
+        // Also sync Rated CCA into main state if empty so user doesn't have to retype it
+        if (isNum(rated) && rated > 0 && !isNum(state.cca)) {
+          state.cca = Math.round(rated);
+          evaluate();
+        }
+
+        closePreTestModal();
+        document.getElementById('preTestResultModal').classList.add('open');
+      }
+
       document.getElementById('btnPreTest').addEventListener('click', openPreTestModal);
+      document.getElementById('btnCalcPreTest').addEventListener('click', calculatePreTestResult);
       document.getElementById('btnCancelPreTestTop').addEventListener('click', closePreTestModal);
       document.getElementById('btnCancelPreTestBottom').addEventListener('click', closePreTestModal);
       document.getElementById('preTestModal').addEventListener('click', function (e) {
         if (e.target === this) closePreTestModal();
       });
+
+      document.getElementById('btnClosePtResultTop').addEventListener('click', closePreTestResultModal);
+      document.getElementById('btnDonePtResult').addEventListener('click', closePreTestResultModal);
+      document.getElementById('btnBackPreTest').addEventListener('click', function () {
+        closePreTestResultModal();
+        openPreTestModal();
+      });
+      document.getElementById('preTestResultModal').addEventListener('click', function (e) {
+        if (e.target === this) closePreTestResultModal();
+      });
+
       document.getElementById('ptRatedCca').addEventListener('input', updatePreTestCalc);
       document.getElementById('ptMeasCca').addEventListener('input', updatePreTestCalc);
 
@@ -2771,6 +3031,13 @@
       document.getElementById('btnClear').addEventListener('click', function () {
         state = Object.assign({}, EMPTY_STATE);
         document.getElementById('ocrBanner').classList.remove('active');
+        var ptV = document.getElementById('ptVolts');
+        var ptR = document.getElementById('ptRatedCca');
+        var ptM = document.getElementById('ptMeasCca');
+        if (ptV) ptV.value = '';
+        if (ptR) ptR.value = '';
+        if (ptM) ptM.value = '';
+        updatePreTestCalc();
         syncPills();
         evaluate();
       });
