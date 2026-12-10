@@ -1052,7 +1052,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v11</span>
+      <span class="ver-tag">v12</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -1256,19 +1256,19 @@
         </div>
         <div class="pretest-calc-row">
           <div class="pretest-calc-full">
-            <label class="pretest-field-lbl" for="ptMeasCca">CCA on Battery</label>
-            <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="e.g. 460" />
+            <label class="pretest-field-lbl" for="ptMeasCca">Tested CCA (Measured)</label>
+            <input type="number" inputmode="numeric" id="ptMeasCca" placeholder="e.g. 188" />
           </div>
           <div>
             <label class="pretest-field-lbl" for="ptVolts">B2Q Voltage (V)</label>
-            <input type="number" inputmode="decimal" step="0.01" id="ptVolts" placeholder="11.90" />
+            <input type="number" inputmode="decimal" step="0.01" id="ptVolts" placeholder="12.30" />
           </div>
           <div>
-            <label class="pretest-field-lbl" for="ptRatedCca">B2Q CCA</label>
-            <input type="number" inputmode="numeric" id="ptRatedCca" placeholder="700" />
+            <label class="pretest-field-lbl" for="ptRatedCca">Rated CCA (Label)</label>
+            <input type="number" inputmode="numeric" id="ptRatedCca" placeholder="850" />
           </div>
         </div>
-        <div class="pretest-calc-out" id="ptCalcOut">Enter CCA on Battery, B2Q Voltage &amp; B2Q CCA, then tap Calculate.</div>
+        <div class="pretest-calc-out" id="ptCalcOut">Enter Tested CCA, B2Q Voltage &amp; Rated CCA, then tap Calculate.</div>
         <button type="button" class="calc-pill" id="btnCalcPreTest">Calculate</button>
       </div>
 
@@ -2860,13 +2860,19 @@
         if (isNum(rated) && rated > 0 && isNum(meas) && meas >= 0) {
           var pct = Math.round((meas / rated) * 100);
           var floor65 = Math.round(rated * 0.65);
-          out.innerHTML = 'Measured CCA: <strong>' + pct + '%</strong> (' + Math.round(meas) + ' / ' + Math.round(rated) + ' CCA • 65% floor = ' + floor65 + ' CCA)';
+          if (pct > 130) {
+            var flippedPct = Math.round((rated / meas) * 100);
+            out.innerHTML = '⚠️ <strong>' + pct + '%</strong> looks swapped! If Rated = ' + Math.round(meas) + ' &amp; Tested = ' + Math.round(rated) + ', true CCA % is <strong>' + flippedPct + '%</strong> (65% floor = ' + Math.round(meas * 0.65) + ' CCA).';
+            out.style.color = '#F87171';
+            return;
+          }
+          out.innerHTML = 'Tested CCA: <strong>' + pct + '%</strong> (' + Math.round(meas) + ' tested / ' + Math.round(rated) + ' rated • 65% floor = ' + floor65 + ' CCA)';
           out.style.color = pct >= 75 ? '#34D399' : (pct >= 65 ? '#FBBF24' : '#F87171');
         } else if (isNum(rated) && rated > 0) {
-          out.innerHTML = '65% floor for ' + Math.round(rated) + ' CCA = <strong>' + Math.round(rated * 0.65) + ' CCA</strong> (75% = ' + Math.round(rated * 0.75) + ' CCA)';
+          out.innerHTML = '65% floor for ' + Math.round(rated) + ' Rated CCA = <strong>' + Math.round(rated * 0.65) + ' CCA</strong> (75% = ' + Math.round(rated * 0.75) + ' CCA)';
           out.style.color = '#93C5FD';
         } else {
-          out.textContent = 'Enter CCA on Battery, B2Q Voltage & B2Q CCA, then tap Calculate.';
+          out.textContent = 'Enter Tested CCA, B2Q Voltage & Rated CCA, then tap Calculate.';
           out.style.color = '#93C5FD';
         }
       }
@@ -2887,6 +2893,12 @@
         }
 
         var pct = hasPct ? Math.round((meas / rated) * 100) : null;
+        if (hasPct && pct > 130) {
+          var swapPct = Math.round((rated / meas) * 100);
+          out.innerHTML = '⚠️ Tested CCA (' + Math.round(meas) + ') is over 130% of Rated CCA (' + Math.round(rated) + '). Swap them if Rated is ' + Math.round(meas) + ' &amp; Tested is ' + Math.round(rated) + ' (<strong>' + swapPct + '%</strong>).';
+          out.style.color = '#F87171';
+          return;
+        }
         var box = document.getElementById('ptResultBox');
         var metricsEl = document.getElementById('ptResultMetrics');
         var headEl = document.getElementById('ptResultHeadline');
@@ -2894,7 +2906,7 @@
 
         var chips = [];
         if (hasV) chips.push('Voltage: ' + volts.toFixed(2) + 'V');
-        if (hasPct) chips.push('Measured CCA: ' + pct + '% (' + Math.round(meas) + '/' + Math.round(rated) + ')');
+        if (hasPct) chips.push('Tested CCA: ' + pct + '% (' + Math.round(meas) + ' tested / ' + Math.round(rated) + ' rated)');
         if (isNum(rated) && rated > 0) chips.push('65% Floor: ' + Math.round(rated * 0.65) + ' CCA');
         metricsEl.innerHTML = chips.map(function (c) { return '<span class="pt-metric-chip">' + c + '</span>'; }).join('');
 
