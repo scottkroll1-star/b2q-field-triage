@@ -930,6 +930,87 @@
       margin-bottom: 5px;
     }
 
+    .aaa-gate-box {
+      background: #090D16;
+      border: 1px solid #1E293B;
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+
+    .aaa-yn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .yn-pill {
+      padding: 13px 12px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border: 1.5px solid #334155;
+      background: #172033;
+      color: #F8FAFC;
+      text-align: center;
+    }
+
+    .yn-pill.yes-btn {
+      background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+      border-color: #60A5FA;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .yn-pill.no-btn {
+      background: #1E293B;
+      border-color: #475569;
+      color: #E2E8F0;
+    }
+
+    .yn-pill:active {
+      transform: scale(0.97);
+    }
+
+    .aaa-date-step {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #1E293B;
+    }
+
+    .aaa-date-step.active {
+      display: block;
+    }
+
+    .aaa-date-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .aaa-date-grid select,
+    .aaa-date-grid input {
+      width: 100%;
+      background: #111827;
+      border: 1px solid #334155;
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .aaa-date-grid select:focus,
+    .aaa-date-grid input:focus {
+      outline: none;
+      border-color: #3B82F6;
+    }
+
     .pretest-calc input {
       width: 100%;
       background: #111827;
@@ -1052,7 +1133,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v13</span>
+      <span class="ver-tag">v14</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -1178,11 +1259,11 @@
     </div>
 
     <div class="selector-row">
-      <div class="row-label">WARRANTY AGE (FIRST GATE &amp; PHX 24-MO TIE-BREAKER)</div>
+      <div class="row-label">AAA WARRANTY STATUS (2-YR CHARGE &amp; RETEST RULE)</div>
       <div class="pill-wrap">
-        <button type="button" class="pill" data-group="age" data-val="UNDER_24">&lt; 24 Mos</button>
-        <button type="button" class="pill active" data-group="age" data-val="24_36">24–36 PHX</button>
-        <button type="button" class="pill" data-group="age" data-val="EXPIRED">36+ / Non-AAA</button>
+        <button type="button" class="pill active" data-group="age" data-val="UNDER_24">AAA ≤ 2 Yrs</button>
+        <button type="button" class="pill" data-group="age" data-val="OVER_24">AAA &gt; 2 Yrs</button>
+        <button type="button" class="pill" data-group="age" data-val="NON_AAA">Not AAA Battery</button>
       </div>
     </div>
 
@@ -1241,6 +1322,78 @@
       <p><strong>Milliohm (mΩ) Guide (&gt;11.5V):</strong> BCI new baseline 3–10 mΩ • Consumer Guide: &lt;10.0 mΩ Green (Recharge), 10.0–15.0 mΩ Orange (Aging), &gt;15.0 mΩ Red (Dead) • <strong>Warranty Audit Cutoff: &gt;12.0 mΩ</strong>.</p>
     </div>
   </details>
+
+  <!-- Step 1 Startup Pop-Up: Is this a AAA battery? -->
+  <div class="modal-backdrop" id="aaaGateModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>🔋 Battery Warranty Check</span>
+        <button type="button" class="cancel-pill" id="btnCancelAaaGate">Cancel</button>
+      </div>
+
+      <div class="aaa-gate-box">
+        <div style="font-size:1.05rem;font-weight:900;color:#FFFFFF;line-height:1.3;">
+          Is this a AAA battery?
+        </div>
+        <div class="aaa-yn-row">
+          <button type="button" class="yn-pill yes-btn" id="btnAaaYes">Yes</button>
+          <button type="button" class="yn-pill no-btn" id="btnAaaNo">No</button>
+        </div>
+
+        <div class="aaa-date-step" id="aaaDateStep">
+          <label class="pretest-field-lbl" for="aaaInstallMonth" style="font-size:0.74rem;color:#E2E8F0;text-transform:none;line-height:1.35;">
+            Date code on battery or OPD whichever is newer
+          </label>
+          <div class="aaa-date-grid">
+            <div>
+              <label class="pretest-field-lbl" for="aaaInstallMonth">Month (MM)</label>
+              <select id="aaaInstallMonth">
+                <option value="1">01 - Jan</option>
+                <option value="2">02 - Feb</option>
+                <option value="3">03 - Mar</option>
+                <option value="4">04 - Apr</option>
+                <option value="5">05 - May</option>
+                <option value="6">06 - Jun</option>
+                <option value="7">07 - Jul</option>
+                <option value="8">08 - Aug</option>
+                <option value="9">09 - Sep</option>
+                <option value="10">10 - Oct</option>
+                <option value="11">11 - Nov</option>
+                <option value="12" selected>12 - Dec</option>
+              </select>
+            </div>
+            <div>
+              <label class="pretest-field-lbl" for="aaaInstallYear">Year (YYYY)</label>
+              <input type="number" inputmode="numeric" id="aaaInstallYear" placeholder="e.g. 2024" />
+            </div>
+          </div>
+          <div class="pretest-calc-out" id="aaaDateErr" style="margin-top:8px;">Enter the newer Month &amp; Year (e.g. 12 / 2024).</div>
+          <button type="button" class="calc-pill" id="btnCheckAaaDate">Check Date</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 Pop-Up: AAA Date Rule Result -->
+  <div class="modal-backdrop" id="aaaDateResultModal">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>📋 AAA Warranty Date Rule</span>
+        <button type="button" class="cancel-pill" id="btnCloseAaaDateResult">Cancel</button>
+      </div>
+
+      <div class="pt-result-box" id="aaaDateResultBox">
+        <div class="pt-result-metrics" id="aaaDateMetrics"></div>
+        <div class="pt-result-headline" id="aaaDateHeadline"></div>
+        <div class="pt-result-body" id="aaaDateBody"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnBackAaaGate" style="border-radius:999px;">← Edit Date</button>
+        <button type="button" class="btn-primary" id="btnToPreTest" style="border-radius:999px;">Continue to Pre Test</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Pre Test Pop-Up Modal -->
   <div class="modal-backdrop" id="preTestModal">
@@ -1449,7 +1602,7 @@
       alt: null,
       chem: 'FLOODED',
       caseOk: 'OK',
-      age: '24_36',
+      age: 'UNDER_24',
       boost: 'INITIAL'
     };
 
@@ -1463,7 +1616,7 @@
       alt: 14.22,
       chem: 'AGM',
       caseOk: 'OK',
-      age: '24_36',
+      age: 'UNDER_24',
       boost: 'INITIAL'
     };
 
@@ -1580,10 +1733,9 @@
               '<li><strong>Script &amp; COR rules:</strong> Offer jumpstart + 30–45 min drive or a shop recharge of the member\'s choice (never promise free COR charging). At 24–36 months in Phoenix, 2+ summers weaken reserve capacity—poor COR tow candidate. Remind member callback retests or battery purchases count as used entitlements.</li></ul>'
       },
       'first_gate': {
-        title: 'ℹ️ First Gate: 36-Month Warranty &amp; Entitlement Check',
-        html: '<p>Check the install date sticker or serial code first before running warranty screens.</p>' +
-              '<ul><li><strong>Over 36 months or non-AAA:</strong> Out of warranty—zero chargeback risk and no COR tow needed.</li>' +
-              '<li><strong>Entitlements:</strong> Purchasing a battery on scene counts as a used service entitlement.</li></ul>'
+        title: 'ℹ️ Non-AAA Battery — No Warranty Restrictions',
+        html: '<p>When the battery is <strong>not a AAA battery</strong>, Club Assist warranty rules and Charge &amp; Retest restrictions do not apply.</p>' +
+              '<ul><li><strong>Action:</strong> Offer a new AAA battery purchase on scene, or jumpstart if the member declines.</li></ul>'
       },
       'case_check': {
         title: 'ℹ️ Step 7: 10-Second Physical Look-Over',
@@ -1764,24 +1916,24 @@
         act.push('Do NOT process a warranty swap (automatic chargeback). Never jumpstart a bulging or leaking battery.');
         act.push('Offer a retail AAA battery replacement (counts as a used service entitlement).');
       }
-      // Gate 1: 36-Month Warranty Check (First Gate)
-      else if (age === 'EXPIRED') {
+      // Gate 1: Not a AAA Battery -> No warranty restrictions or warranty info needed
+      else if (age === 'NON_AAA') {
         statusClass = 'status-blue';
         icon = '🔵';
-        title = 'OUT OF WARRANTY (36+ MOS / NON-AAA)';
-        subLabel = 'ℹ️ First Gate: 36-Month Warranty Check';
+        title = 'NOT A AAA BATTERY — NO WARRANTY RESTRICTIONS';
+        subLabel = 'ℹ️ Non-AAA Battery';
         explainKey = 'first_gate';
         if (isNum(mohm) && mohm > 15.0) {
-          diag.push('Red Zone dead battery (' + fmtR(mohm) + ' > 15.0 mΩ) — internal plates worn out.');
+          diag.push('Red Zone dead ' + chem + ' battery (' + fmtR(mohm) + ' > 15.0 mΩ) — internal plates worn out.');
         } else if (isNum(mohm) && mohm >= 10.0) {
-          diag.push('Orange Zone aging battery (' + fmtR(mohm) + ') — losing cranking reserve.');
+          diag.push('Orange Zone aging ' + chem + ' battery (' + fmtR(mohm) + ') — losing cranking reserve.');
         } else if (isNum(volts) || isNum(mohm)) {
-          diag.push('Out-of-warranty ' + chem + ' battery (' + (isNum(volts) ? fmtV(volts) : 'voltage not entered') + (isNum(mohm) ? ', ' + fmtR(mohm) : '') + ').');
+          diag.push('Non-AAA ' + chem + ' battery (' + (isNum(volts) ? fmtV(volts) : 'voltage not entered') + (isNum(mohm) ? ', ' + fmtR(mohm) : '') + ') — no warranty restrictions apply.');
         } else {
-          diag.push('Battery is over 36 months old or non-AAA — warranty audit rules do not apply.');
+          diag.push('Non-AAA battery — no warranty restrictions or warranty date checks needed.');
         }
-        act.push('Offer new AAA battery sale on scene (remind member that purchasing a battery now counts as a used service entitlement).');
-        act.push('If member declines purchase, jumpstart and advise a 30–45 minute drive cycle. No COR tow needed.');
+        act.push('Offer a new AAA battery installation on scene.');
+        act.push('If member declines purchase, jumpstart and advise a 30–45 minute drive cycle.');
       }
       // Hard Fail #2: Post-Test Snap-Back Tap
       else if (boost === 'SNAPPED_SHORT') {
@@ -1917,57 +2069,73 @@
         diag.push('B2QScan hides milliohms (mΩ) on the summary page — without mΩ you cannot check the >12.0 mΩ high-resistance rule.');
         act.push('Tap the yellow "Charge and retest >" bar on B2QScan to open the Detail Screen, then upload that screen OR tap the Internal Resistance card above to type mΩ.');
       }
-      // Orange Zone Serviceable (10.0 to 12.0 mOhm)
+      // Orange Zone Serviceable / Charge & Retest (10.0 to 12.0 mOhm)
       else if (mohm >= 10.0 && mohm <= 12.0) {
         var hasValidVoltsOrg = isNum(volts) || boost === 'RECOVERED';
-        statusClass = 'status-amber';
-        icon = '🟠';
-        title = hasValidVoltsOrg ? 'TRUE "CHARGE & RETEST" — AGING (10–12 mΩ)' : 'ORANGE ZONE (' + fmtR(mohm) + ') — ENTER VOLTAGE';
-        subLabel = 'ℹ️ Exclusion (a): Serviceable / Discharged';
-        explainKey = 'exclusion_a';
-        if (!hasValidVoltsOrg) {
-          calloutAmber = true;
-          calloutHtml = '<strong>⚠️ Voltage Not Captured:</strong> Tap the <strong>VOLTAGE</strong> card above to enter the top B2Q voltage so the app can confirm it is above 11.5V and not on a shorted-cell floor (~10.5V / 10.7V).';
-        } else if (boost === 'RECOVERED' && isNum(volts) && volts < 11.5) {
-          calloutAmber = true;
-          calloutHtml = '<strong>ℹ️ Post-Boost Recovery Confirmed:</strong> Top Voltage card still shows pre-boost ' + fmtV(volts) + '. Because it climbed <strong>&gt;11.5V post-boost</strong> at <strong>' + fmtR(mohm) + '</strong> (≤12.0 mΩ), Exclusion (a) applies — do not warranty-swap.';
-        }
-        diag.push('Discharged ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : (boost === 'RECOVERED' ? ' (>11.5V post-boost)' : ' (voltage pending)')) + ' in the Orange Zone (' + fmtR(mohm) + ') — aging/sulfation is slowing power, but stays below the 12.0 mΩ warranty cutoff.');
-        diag.push(hasValidVoltsOrg ? 'Clears all 3 hard-fail triggers (<12.0 mΩ, above shorted-cell floor, >11.5V). Swapping on scene risks an Exclusion (a) chargeback.' : 'Below the 12.0 mΩ warranty cutoff — confirm voltage ≥11.5V before final decision.');
-        act.push('Offer jumpstart + 30–45 min drive cycle OR recharge & retest at a repair facility of the member\'s choice (do NOT promise free COR charging).');
-        act.push('Entitlement Heads-Up: Remind member calling back for a retest/swap uses a 2nd entitlement (and buying a battery counts as a used entitlement).');
-        if (age === '24_36') {
-          act.push('PHX 24-Mo Tie-Breaker: 2+ Phoenix summers weaken reserve capacity — poor COR tow candidate; warn member battery is getting weak.');
+        if (hasValidVoltsOrg && age === 'OVER_24') {
+          statusClass = 'status-green';
+          icon = '🟢';
+          title = 'OK TO INSTALL FREE REPLACEMENT (AAA > 2 YRS)';
+          subLabel = 'ℹ️ AAA > 2-Year Charge & Retest Rule';
+          explainKey = 'exclusion_a';
+          diag.push('Charge & Retest / Aging ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : ' (>11.5V post-boost)') + ' at ' + fmtR(mohm) + ' (10–12 mΩ).');
+          diag.push('AAA battery was installed more than 2 years ago — eligible for free replacement on a Charge & Retest result.');
+          act.push('Based on install/OPD date (> 2 years), okay to install free replacement battery on scene.');
+          act.push('Keep B2Q inputs clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile).');
         } else {
-          act.push('Under 24 Mos: Young enough to warrant a full 4-hour shop charge if member chooses a repair facility.');
+          statusClass = 'status-amber';
+          icon = '🟠';
+          title = hasValidVoltsOrg ? 'CHARGE & RETEST (≤ 2 YRS) — NEED DEEP CHARGE' : 'ORANGE ZONE (' + fmtR(mohm) + ') — ENTER VOLTAGE';
+          subLabel = 'ℹ️ AAA ≤ 2-Year Charge & Retest Rule';
+          explainKey = 'exclusion_a';
+          if (!hasValidVoltsOrg) {
+            calloutAmber = true;
+            calloutHtml = '<strong>⚠️ Voltage Not Captured:</strong> Tap the <strong>VOLTAGE</strong> card above to enter the top B2Q voltage so the app can confirm it is above 11.5V and not on a shorted-cell floor (~10.5V / 10.7V).';
+          } else if (boost === 'RECOVERED' && isNum(volts) && volts < 11.5) {
+            calloutAmber = true;
+            calloutHtml = '<strong>ℹ️ Post-Boost Recovery Confirmed:</strong> Top Voltage card still shows pre-boost ' + fmtV(volts) + '. Because it climbed <strong>&gt;11.5V post-boost</strong> at <strong>' + fmtR(mohm) + '</strong> (≤12.0 mΩ) and is ≤ 2 years old, deep charge is required.';
+          }
+          diag.push('Discharged ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : (boost === 'RECOVERED' ? ' (>11.5V post-boost)' : ' (voltage pending)')) + ' in the Orange Zone (' + fmtR(mohm) + ') — installed 2 years or less.');
+          diag.push(hasValidVoltsOrg ? 'Installed ≤ 2 years ago and clears all 3 hard-fail triggers — requires deep charge rather than free swap.' : 'Below the 12.0 mΩ warranty cutoff — confirm voltage ≥11.5V before final decision.');
+          act.push('Based on date (≤ 2 years), need to deep charge battery if Charge and Retest.');
+          act.push('Offer jumpstart + 30–45 min drive cycle OR deep recharge & retest at a repair facility of the member\'s choice.');
         }
       }
-      // Green Zone Serviceable (< 10.0 mOhm)
+      // Green Zone Serviceable / Charge & Retest (< 10.0 mOhm)
       else {
         var hasValidVoltsGrn = isNum(volts) || boost === 'RECOVERED';
-        statusClass = hasValidVoltsGrn ? 'status-green' : 'status-amber';
-        icon = hasValidVoltsGrn ? '🟢' : '🔍';
-        title = hasValidVoltsGrn ? 'HEALTHY DRAINED BATTERY — JUMPSTART & DRIVE' : 'GREEN ZONE (' + fmtR(mohm) + ') — CONFIRM VOLTAGE';
-        subLabel = 'ℹ️ Exclusion (a): Serviceable / Discharged';
-        explainKey = 'exclusion_a';
-        if (!hasValidVoltsGrn) {
-          calloutAmber = true;
-          calloutHtml = '<strong>⚠️ Voltage Not Captured:</strong> Internal Resistance is healthy (<strong>' + fmtR(mohm) + '</strong>), but tap the <strong>VOLTAGE</strong> card above to enter the top B2Q voltage and rule out a ~10.5V/10.7V shorted cell or <11.5V dead battery.';
-        } else if (boost === 'RECOVERED' && isNum(volts) && volts < 11.5) {
-          calloutAmber = true;
-          calloutHtml = '<strong>ℹ️ Post-Boost Recovery Confirmed:</strong> Top Voltage card still shows pre-boost ' + fmtV(volts) + '. Climbing <strong>&gt;11.5V post-boost</strong> at <strong>' + fmtR(mohm) + '</strong> proves it is a serviceable drained battery (Exclusion a) — jumpstart &amp; drive.';
-        }
-        diag.push('Discharged ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : (boost === 'RECOVERED' ? ' (>11.5V post-boost)' : ' (voltage pending)')) + ' in the Green Zone (' + fmtR(mohm) + ' < 10.0 mΩ BCI baseline)' + (mohm >= 8.0 ? ' — moderate discharge sulfation, still serviceable.' : ' — healthy internal plates.'));
-        if (hasValidVoltsGrn) {
-          diag.push('Clears all 3 hard-fail triggers (<12.0 mΩ, above shorted-cell floor, >11.5V). Swapping on scene risks a Club Assist chargeback.');
-        }
-        if (boost === 'LIGHT_ON') {
-          diag.push('Confirmed one-time drain (light/door left on) — charging system should restore charge cleanly.');
-        }
-        act.push('Best Option: Jumpstart + 30–45 minute drive cycle to recharge via the charging system without stranding the vehicle at a shop.');
-        act.push('Script Guardrails: If member wants a shop charge, direct to a repair facility of their choice (never promise free COR charging). Mention callback/purchase entitlement impact.');
-        if (age === '24_36') {
-          act.push('PHX 24-Mo Note: Give an honest heads-up that 2+ Phoenix summers reduce reserve capacity even after recharging.');
+        if (hasValidVoltsGrn && age === 'OVER_24') {
+          statusClass = 'status-green';
+          icon = '🟢';
+          title = 'OK TO INSTALL FREE REPLACEMENT (AAA > 2 YRS)';
+          subLabel = 'ℹ️ AAA > 2-Year Charge & Retest Rule';
+          explainKey = 'exclusion_a';
+          diag.push('Charge & Retest ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : ' (>11.5V post-boost)') + ' in the Green Zone (' + fmtR(mohm) + ' < 10.0 mΩ).');
+          diag.push('AAA battery was installed more than 2 years ago — eligible for free replacement on a Charge & Retest result.');
+          act.push('Based on install/OPD date (> 2 years), okay to install free replacement battery on scene.');
+          act.push('Keep B2Q inputs clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile).');
+        } else {
+          statusClass = hasValidVoltsGrn ? 'status-green' : 'status-amber';
+          icon = hasValidVoltsGrn ? '🟢' : '🔍';
+          title = hasValidVoltsGrn ? 'CHARGE & RETEST (≤ 2 YRS) — NEED DEEP CHARGE' : 'GREEN ZONE (' + fmtR(mohm) + ') — CONFIRM VOLTAGE';
+          subLabel = 'ℹ️ AAA ≤ 2-Year Charge & Retest Rule';
+          explainKey = 'exclusion_a';
+          if (!hasValidVoltsGrn) {
+            calloutAmber = true;
+            calloutHtml = '<strong>⚠️ Voltage Not Captured:</strong> Internal Resistance is healthy (<strong>' + fmtR(mohm) + '</strong>), but tap the <strong>VOLTAGE</strong> card above to enter the top B2Q voltage and rule out a ~10.5V/10.7V shorted cell or <11.5V dead battery.';
+          } else if (boost === 'RECOVERED' && isNum(volts) && volts < 11.5) {
+            calloutAmber = true;
+            calloutHtml = '<strong>ℹ️ Post-Boost Recovery Confirmed:</strong> Top Voltage card still shows pre-boost ' + fmtV(volts) + '. Climbing <strong>&gt;11.5V post-boost</strong> at <strong>' + fmtR(mohm) + '</strong> with install date ≤ 2 years means deep charge is required.';
+          }
+          diag.push('Discharged ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : (boost === 'RECOVERED' ? ' (>11.5V post-boost)' : ' (voltage pending)')) + ' in the Green Zone (' + fmtR(mohm) + ' < 10.0 mΩ BCI baseline)' + (mohm >= 8.0 ? ' — moderate discharge sulfation, still serviceable.' : ' — healthy internal plates.'));
+          if (hasValidVoltsGrn) {
+            diag.push('Installed ≤ 2 years ago — needs deep charge if Charge and Retest.');
+          }
+          if (boost === 'LIGHT_ON') {
+            diag.push('Confirmed one-time drain (light/door left on) — charging system should restore charge cleanly.');
+          }
+          act.push('Based on date (≤ 2 years), need to deep charge battery if Charge and Retest.');
+          act.push('Jumpstart + 30–45 minute drive cycle or deep recharge at a repair facility of the member\'s choice.');
         }
       }
 
@@ -3002,6 +3170,117 @@
         document.getElementById('preTestResultModal').classList.add('open');
       }
 
+      function openAaaGateModal() {
+        document.getElementById('aaaDateStep').classList.remove('active');
+        document.getElementById('aaaDateErr').textContent = 'Enter the newer Month & Year (e.g. 12 / 2024).';
+        document.getElementById('aaaDateErr').style.color = '#93C5FD';
+        document.getElementById('aaaGateModal').classList.add('open');
+      }
+
+      function closeAaaGateModal() {
+        document.getElementById('aaaGateModal').classList.remove('open');
+      }
+
+      function closeAaaDateResultModal() {
+        document.getElementById('aaaDateResultModal').classList.remove('open');
+      }
+
+      document.getElementById('btnAaaYes').addEventListener('click', function () {
+        document.getElementById('aaaDateStep').classList.add('active');
+        var yrIn = document.getElementById('aaaInstallYear');
+        if (yrIn) {
+          setTimeout(function () { yrIn.focus(); yrIn.select(); }, 60);
+        }
+      });
+
+      document.getElementById('btnAaaNo').addEventListener('click', function () {
+        state.age = 'NON_AAA';
+        syncPills();
+        evaluate();
+        closeAaaGateModal();
+        openPreTestModal();
+      });
+
+      document.getElementById('btnCancelAaaGate').addEventListener('click', function () {
+        closeAaaGateModal();
+      });
+
+      document.getElementById('aaaGateModal').addEventListener('click', function (e) {
+        if (e.target === this) closeAaaGateModal();
+      });
+
+      document.getElementById('btnCheckAaaDate').addEventListener('click', function () {
+        var m = parseInt(document.getElementById('aaaInstallMonth').value, 10);
+        var y = parseInt(document.getElementById('aaaInstallYear').value, 10);
+        var errEl = document.getElementById('aaaDateErr');
+
+        // Support 2-digit year entry like "24" -> 2024
+        if (isNum(y) && y >= 0 && y < 100) {
+          y = 2000 + y;
+          document.getElementById('aaaInstallYear').value = y;
+        }
+
+        if (!isNum(m) || m < 1 || m > 12 || !isNum(y) || y < 2000 || y > 2099) {
+          errEl.textContent = '⚠️ Enter a valid 4-digit Year (e.g. 2024).';
+          errEl.style.color = '#FBBF24';
+          return;
+        }
+
+        var now = new Date();
+        var curYear = now.getFullYear();
+        var curMonth = now.getMonth() + 1;
+        var monthsElapsed = (curYear - y) * 12 + (curMonth - m);
+        var isOver2Years = monthsElapsed > 24;
+
+        state.age = isOver2Years ? 'OVER_24' : 'UNDER_24';
+        syncPills();
+        evaluate();
+
+        var mmStr = (m < 10 ? '0' + m : '' + m) + '/' + y;
+        var curStr = (curMonth < 10 ? '0' + curMonth : '' + curMonth) + '/' + curYear;
+        var box = document.getElementById('aaaDateResultBox');
+        var metrics = document.getElementById('aaaDateMetrics');
+        var head = document.getElementById('aaaDateHeadline');
+        var body = document.getElementById('aaaDateBody');
+
+        metrics.innerHTML =
+          '<span class="pt-metric-chip">Battery / OPD Date: ' + mmStr + '</span>' +
+          '<span class="pt-metric-chip">Today: ' + curStr + ' (' + Math.max(0, monthsElapsed) + ' mos)</span>';
+
+        if (isOver2Years) {
+          box.className = 'pt-result-box res-green';
+          head.textContent = '🟢 Based on date, okay to install free replacement if Charge and Retest';
+          body.innerHTML = '<p>Installed more than <strong>2 years (24 months)</strong> ago — if B2Q gives a <strong>Charge and Retest</strong> result, you are cleared to install a free warranty replacement.</p>';
+        } else {
+          box.className = 'pt-result-box res-amber';
+          head.textContent = '🟠 Based on date, need to deep charge battery if Charge and Retest';
+          body.innerHTML = '<p>Installed <strong>2 years (24 months) or less</strong> ago — if B2Q gives a <strong>Charge and Retest</strong> result, the battery needs a deep charge rather than a free replacement.</p>';
+        }
+
+        closeAaaGateModal();
+        document.getElementById('aaaDateResultModal').classList.add('open');
+      });
+
+      document.getElementById('btnCloseAaaDateResult').addEventListener('click', function () {
+        closeAaaDateResultModal();
+        openPreTestModal();
+      });
+      document.getElementById('btnBackAaaGate').addEventListener('click', function () {
+        closeAaaDateResultModal();
+        document.getElementById('aaaGateModal').classList.add('open');
+        document.getElementById('aaaDateStep').classList.add('active');
+      });
+      document.getElementById('btnToPreTest').addEventListener('click', function () {
+        closeAaaDateResultModal();
+        openPreTestModal();
+      });
+      document.getElementById('aaaDateResultModal').addEventListener('click', function (e) {
+        if (e.target === this) {
+          closeAaaDateResultModal();
+          openPreTestModal();
+        }
+      });
+
       document.getElementById('btnPreTest').addEventListener('click', openPreTestModal);
       document.getElementById('btnCalcPreTest').addEventListener('click', calculatePreTestResult);
       document.getElementById('btnCancelPreTestTop').addEventListener('click', closePreTestModal);
@@ -3095,7 +3374,7 @@
       updateNetBadge();
       syncPills();
       evaluate();
-      openPreTestModal();
+      openAaaGateModal();
     }
 
     if (document.readyState === 'loading') {
