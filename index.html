@@ -1133,7 +1133,7 @@
     <div class="brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
       <span>B2Q FIELD TRIAGE</span>
-      <span class="ver-tag">v14</span>
+      <span class="ver-tag">v16</span>
     </div>
     <div class="header-actions">
       <div class="status-pill" id="netBadge">● READY</div>
@@ -1935,6 +1935,21 @@
         act.push('Offer a new AAA battery installation on scene.');
         act.push('If member declines purchase, jumpstart and advise a 30–45 minute drive cycle.');
       }
+      // AAA > 2 Yrs Clearance: Once B2Q test results are entered, clear immediate free replacement without extra boost/snap-back hoops
+      else if (age === 'OVER_24' && (isNum(volts) || isNum(mohm) || boost !== 'INITIAL')) {
+        statusClass = 'status-green';
+        icon = '🟢';
+        title = 'OKAY TO INSTALL FREE REPLACEMENT (AAA > 2 YRS)';
+        subLabel = 'ℹ️ AAA > 2-Year Warranty Rule';
+        explainKey = 'exclusion_a';
+        var readingSummary = [];
+        if (isNum(volts)) readingSummary.push(fmtV(volts));
+        if (isNum(mohm)) readingSummary.push(fmtR(mohm));
+        diag.push('AAA battery was installed more than 2 years ago' + (readingSummary.length ? ' (B2Q readings: ' + readingSummary.join(', ') + ', ' + chem + ').' : ' (' + chem + ').'));
+        diag.push('Based on date (> 2 years), okay to install free replacement if Charge and Retest or any failed B2Q result.');
+        act.push('Based on date (> 2 years), okay to install free replacement on scene without extra boost or deep-charge steps.');
+        act.push('Keep B2Q inputs clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile).');
+      }
       // Hard Fail #2: Post-Test Snap-Back Tap
       else if (boost === 'SNAPPED_SHORT') {
         statusClass = 'status-red';
@@ -2040,6 +2055,17 @@
         act.push('Shut engine OFF → turn on lights 15 sec (then OFF) → unhook B2Q for 60 sec → re-clamp.');
         act.push('If voltage snaps back to ~10.4–10.6V (Flooded) or ~10.6–10.75V (AGM), tap "Snapped ~10.5/10.7V" above and replace on scene.');
       }
+      // AAA > 2 Yrs: If B2Q test result is Charge and Retest (<= 12.0 mOhm, not shorted cell), okay to install free replacement even under 11.5V
+      else if (isNum(volts) && volts < 11.5 && boost !== 'RECOVERED' && isNum(mohm) && mohm <= 12.0 && age === 'OVER_24') {
+        statusClass = 'status-green';
+        icon = '🟢';
+        title = 'BASED ON DATE, OKAY TO INSTALL FREE REPLACEMENT IF CHARGE AND RETEST';
+        subLabel = 'ℹ️ AAA > 2-Year Charge & Retest Rule';
+        explainKey = 'exclusion_a';
+        diag.push('B2Q test result is Charge and Retest (' + fmtV(volts) + ', ' + fmtR(mohm) + ' ≤ 12.0 mΩ) on a AAA battery installed more than 2 years ago.');
+        act.push('Based on date, okay to install free replacement if Charge and Retest.');
+        act.push('Keep B2Q inputs clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile).');
+      }
       // Prompt: Under 11.5V on Initial Scan -> Run 3-Min Boost Rule
       else if (isNum(volts) && volts < 11.5 && boost !== 'RECOVERED') {
         statusClass = 'status-amber';
@@ -2075,12 +2101,12 @@
         if (hasValidVoltsOrg && age === 'OVER_24') {
           statusClass = 'status-green';
           icon = '🟢';
-          title = 'OK TO INSTALL FREE REPLACEMENT (AAA > 2 YRS)';
+          title = 'BASED ON DATE, OKAY TO INSTALL FREE REPLACEMENT IF CHARGE AND RETEST';
           subLabel = 'ℹ️ AAA > 2-Year Charge & Retest Rule';
           explainKey = 'exclusion_a';
           diag.push('Charge & Retest / Aging ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : ' (>11.5V post-boost)') + ' at ' + fmtR(mohm) + ' (10–12 mΩ).');
-          diag.push('AAA battery was installed more than 2 years ago — eligible for free replacement on a Charge & Retest result.');
-          act.push('Based on install/OPD date (> 2 years), okay to install free replacement battery on scene.');
+          diag.push('AAA battery was installed more than 2 years ago — okay to install free replacement if Charge and Retest.');
+          act.push('Based on date, okay to install free replacement if Charge and Retest.');
           act.push('Keep B2Q inputs clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile).');
         } else {
           statusClass = 'status-amber';
@@ -2107,12 +2133,12 @@
         if (hasValidVoltsGrn && age === 'OVER_24') {
           statusClass = 'status-green';
           icon = '🟢';
-          title = 'OK TO INSTALL FREE REPLACEMENT (AAA > 2 YRS)';
+          title = 'BASED ON DATE, OKAY TO INSTALL FREE REPLACEMENT IF CHARGE AND RETEST';
           subLabel = 'ℹ️ AAA > 2-Year Charge & Retest Rule';
           explainKey = 'exclusion_a';
           diag.push('Charge & Retest ' + chem + (isNum(volts) && volts >= 11.5 ? ' (' + fmtV(volts) + ')' : ' (>11.5V post-boost)') + ' in the Green Zone (' + fmtR(mohm) + ' < 10.0 mΩ).');
-          diag.push('AAA battery was installed more than 2 years ago — eligible for free replacement on a Charge & Retest result.');
-          act.push('Based on install/OPD date (> 2 years), okay to install free replacement battery on scene.');
+          diag.push('AAA battery was installed more than 2 years ago — okay to install free replacement if Charge and Retest.');
+          act.push('Based on date, okay to install free replacement if Charge and Retest.');
           act.push('Keep B2Q inputs clean (exact rated CCA, bare lead posts, exact ' + chem + ' profile).');
         } else {
           statusClass = hasValidVoltsGrn ? 'status-green' : 'status-amber';
@@ -3386,3 +3412,4 @@
   </script>
 </body>
 </html>
+<!-- v16-export -->
